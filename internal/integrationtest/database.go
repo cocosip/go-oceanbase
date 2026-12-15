@@ -3,6 +3,8 @@ package integrationtest
 
 import (
 	context "context"
+	"crypto/tls"
+	"crypto/x509"
 	sql "database/sql"
 	errors "errors"
 	os "os"
@@ -57,7 +59,50 @@ func ProfileConfig(t *testing.T, p Profile) oceanbase.Config {
 		t.Fatal("DSN mode differs from profile: " + p.Name)
 	}
 	cfg.CompatibilityMode = p.Mode
+	if err := applyTLSFromEnv(&cfg); err != nil {
+		t.Fatal("invalid TLS fixture configuration for profile: " + p.Name)
+	}
 	return cfg
+}
+
+// applyTLSFromEnv enables TLS for every integration profile when TLS fixture
+// environment variables are present. ServerName is mandatory; an empty CA file
+// uses the system roots, and the client certificate pair enables mutual TLS.
+func applyTLSFromEnv(cfg *oceanbase.Config) error {
+	caFile := os.Getenv("OB_TEST_TLS_CA")
+	serverName := os.Getenv("OB_TEST_TLS_SERVER_NAME")
+	clientCert := os.Getenv("OB_TEST_TLS_CLIENT_CERT")
+	clientKey := os.Getenv("OB_TEST_TLS_CLIENT_KEY")
+	if caFile == "" && serverName == "" && clientCert == "" && clientKey == "" {
+		return nil
+	}
+	if serverName == "" {
+		return errors.New("OB_TEST_TLS_SERVER_NAME is required for TLS profiles")
+	}
+	if (clientCert == "") != (clientKey == "") {
+		return errors.New("OB_TEST_TLS_CLIENT_CERT and OB_TEST_TLS_CLIENT_KEY must be set together")
+	}
+	tlsConfig := &tls.Config{ServerName: serverName, MinVersion: tls.VersionTLS12}
+	if caFile != "" {
+		pem, err := os.ReadFile(caFile)
+		if err != nil {
+			return errors.New("cannot read OB_TEST_TLS_CA")
+		}
+		roots := x509.NewCertPool()
+		if !roots.AppendCertsFromPEM(pem) {
+			return errors.New("OB_TEST_TLS_CA contains no certificates")
+		}
+		tlsConfig.RootCAs = roots
+	}
+	if clientCert != "" {
+		certificate, err := tls.LoadX509KeyPair(clientCert, clientKey)
+		if err != nil {
+			return errors.New("cannot load the OB_TEST_TLS_CLIENT_CERT/OB_TEST_TLS_CLIENT_KEY pair")
+		}
+		tlsConfig.Certificates = []tls.Certificate{certificate}
+	}
+	cfg.TLSConfig = tlsConfig
+	return nil
 }
 
 // OpenProfile opens a bounded pool and registers cleanup.

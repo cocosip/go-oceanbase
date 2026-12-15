@@ -1,8 +1,20 @@
 # Live database validation record
 
-This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-11-04). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
+This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-12-15). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
 
-## Current baseline (2026-11-04 recovery)
+## Current baseline (2026-12-15, TLS-enabled direct target)
+
+Target: single-node OceanBase 4.4.2.2 at `172.16.2.101:2881` (Enterprise trial), tenants `obmysql` and `oboracle`, SQL TLS enabled (TLS 1.3 negotiated, server minimum TLS 1.2) and plaintext still accepted; no OBProxy/OCP/multi-node. Go 1.27.4, Windows/amd64. Tool: `cmd/obtest` with 72 scenarios and programmatic `tls` target objects (`ca_file`, `server_name=172.16.2.101`), plus `change_user_dsn_env` second identities (`appuser@obmysql`, `APPUSER@oboracle`).
+
+| Target | pass | fail | skip | not applicable |
+| --- | --- | --- | --- | --- |
+| mysql-direct-tls | 55 | 0 | 2 | 15 |
+| oracle-direct-tls | 59 | 0 | 1 | 12 |
+| **Total** | **114** | **0** | **3** | **27** |
+
+The TLS acceptance run took 1m05s. Skips are server rejections only: MySQL `xa-suspend`/`xa-join` (1398) and Oracle `native-nclob` (902). Both-mode `change-user` passed. The full `go test -tags=integration ./... -count=1` suite passed with `OB_TEST_TLS_CA`/`OB_TEST_TLS_SERVER_NAME` set; plaintext-only receipt-loss/result-tail-loss fixtures skip in that mode and were run in a separate plaintext pass (`-p 1`, all `ok`). See the [2026-12-15 section](#2026-12-15-tls-enabled-direct-target) for TLS probes, fixture notes and the transient-run record.
+
+## 2026-11-04 recovery baseline (historical, plaintext)
 
 Target: repaired OceanBase 4.4.2.2 direct endpoints (MySQL mode `risdb`, Oracle mode `RISDB`), single endpoint, **no TLS**, no OBProxy/OCP/multi-node. Tool: `cmd/obtest` with `dsn_env` targets plus `change_user_dsn_env` second identities.
 
@@ -29,7 +41,7 @@ The first post-recovery `mysql-direct identifier-length` run failed with "long t
 
 `go test -tags=integration ./... -count=1` is green. `OB_TEST_STABILITY_ROUNDS=500` `TestConcurrentPoolTransactions` passed both modes: 4 workers × 500 rounds = 2,000 transactions and 1,000 commits per mode, `pool_open=4`, `in_use=0`.
 
-### Remaining environment boundaries
+### Remaining environment boundaries (as of 2026-11-04; superseded by the TLS run above)
 
 TLS/mTLS, required compression, OBProxy/multi-node/OCP, plugins/KDC, B21 proxy reauthentication and Linux client transports cannot be exercised on the supplied endpoints; see the [compatibility matrix §0](go-driver-compatibility-matrix.md#0-server-side-unavailable-verification-release-boundary) and [pending verification](pending-live-verification.md). They are deployment boundaries, not Go implementation gaps.
 
@@ -47,6 +59,7 @@ The config lists targets by `dsn_env` (and optionally `change_user_dsn_env`); ne
 
 | Date | Target / tool | Result | Unique conclusion |
 | --- | --- | --- | --- |
+| 2026-12-15 | TLS-enabled direct 4.4.2.2 at 172.16.2.101:2881, `obtest` + integration | **114/0/3/27** over TLS; full TLS and plaintext integration suites | Base TLS verification, whole acceptance suite over TLS, TLS fixture env vars and obtest `tls` target object; mTLS/rotation and compression remain open |
 | 2026-10-19 | MySQL 4.4.2.2, `obtest` + integration | initial 30/6/1/7; retest 33/0/4/7 | First MySQL target; six failures reproduced and fixed |
 | 2026-10-19 | Oracle 4.4.2.2, `obtest` + integration | 15/21/3/5 → 35/1/4/5 | Ten shared-driver defects fixed |
 | 2026-10-20 | Both modes, release review | MySQL 35/0/2/8, Oracle 38/0/2/5 | Sensitive cursor refresh fixed; Connector/J 2.4.14 alignment |
@@ -126,6 +139,42 @@ Native complex TIMESTAMP members use the 12-byte wall-time layout; anonymous res
 Independent 4.4.2.2 target (Go 1.27.3, Windows/amd64; no second identity, TLS or OBProxy). The run with the then-registered 71 scenarios (one later-withdrawn Java-only scenario) reached 110 pass / 0 fail / 5 skip / 27 not applicable; after withdrawal the registered baseline is 72 scenarios, recorded as 108/0/5/27 for the 70 scenarios executed before recovery. Skips: MySQL XA suspend/join (B01), Oracle NCLOB (S01), change-user without a second identity.
 
 Twenty-three scenarios passed live for the first time: `extended-types`, `geometry`, `oracle-spatial`, `oracle-urowid`, `oracle-xml`, `oracle-number-scale`, `mysql-charset`, `oracle-binary-float`, `mysql-utf16le`, `oracle-synonym`, `mysql-enum-set`, `mysql-generated-columns`, `char-padding`, `empty-lob`, `metadata-patterns`, `oracle-identity`, `metadata-indexes`, `metadata-routines`, `statement-parameters`, `metadata-type-info`, `views`, `floats` (both modes), plus offline `identifier-length` then live-verified after recovery. The full integration suite passed; B16/B17/B11/B01/S01 were reproduced. After this run the target started returning `wire: read after 0 bytes: EOF` on every statement while TCP 2881 still accepted connections; the server was later repaired and the results above were superseded by the current baseline.
+
+## 2026-12-15 TLS-enabled direct target
+
+Target: OceanBase Enterprise 4.4.2.2, single node `172.16.2.101:2881`, tenants `obmysql` (MySQL mode) and `oboracle` (Oracle mode). The manual records TLS enabled on 2881 with a self-signed CA, server certificate CN/SAN `172.16.2.101`, TLS 1.3 negotiated, minimum TLS 1.2, `ssl_client_authentication=TRUE`, and no enforcement (`--skip-ssl` plaintext still accepted). Trial license expires 2027-06-12; the 4C/7G host is development/test only.
+
+### TLS probes
+
+Read-only probes with the current driver `Config.TLSConfig` (root CA loaded from the server `ca.pem`, `ServerName=172.16.2.101`):
+
+- MySQL `root@obmysql` and `appuser@obmysql`, Oracle `sys@oboracle` and `appuser@oboracle`: all connected over TLS and executed queries; version `5.7.25-OceanBase-v4.4.2.2`.
+- With client `MinVersion=tls.VersionTLS13`: connection succeeded, confirming TLS 1.3 works.
+- With `ServerName=wrong.example`: handshake failed with `x509: certificate is valid for localhost, not wrong.example`, confirming server certificate verification is active.
+- With `TLSConfig=nil`: connection succeeded, confirming the endpoint still permits plaintext.
+- With `Protocol.Compression=FeatureRequired`: `oceanbase: unsupported capability: compression`, confirming ENV02 is still unavailable on this endpoint.
+- `SHOW STATUS LIKE 'Ssl_cipher'` returned no rows (MySQL) or syntax error 900 (Oracle) on this server, so cipher evidence relies on the TLS handshake plus CA/hostname negative control.
+
+### Acceptance and integration over TLS
+
+- `obtest` target `tls` object (`ca_file`, `server_name`) was added to `cmd/obtest`; `-check` validated the certificate configuration without connecting. All 72 scenarios ran twice per mode with TLS on: 114 pass / 0 fail / 3 skip / 27 not applicable, run time 1m05s. MySQL `change-user` used `appuser@obmysql`; Oracle used `APPUSER@oboracle` as the second identity.
+- Full `go test -tags=integration ./... -count=1 -timeout 60m` passed with `OB_TEST_TLS_CA` and `OB_TEST_TLS_SERVER_NAME=172.16.2.101` set, both direct profiles active. Receipt-loss/DML receipt-loss/result-tail-loss/XA receipt-loss fixtures inject plaintext packet truncation, so `OpenReceiptLoss` now skips those tests when TLS is configured (unless `OB_TEST_REQUIRE=1`); they are exercised by a separate plaintext run (the same suite without the two TLS variables).
+- The first post-TLS full integration run failed only on those plaintext-only fixture gates; after the skip gate was added, the full TLS run passed. The first plaintext full-suite run under concurrent local load hit `TestMetadataCatalog/mysql` context deadline exceeded (30s test context); an isolated rerun of `TestMetadataCatalog` passed (MySQL 27.03s, Oracle 21.48s), and the full plaintext suite rerun with `-p 1` passed all packages (Go 1.27.4, Windows/amd64).
+
+### Fixture notes and transient observations
+
+- **Oracle `COM_CHANGE_USER` account case**: initial login accepts `appuser@oboracle`, but `ChangeUser` with the lowercase account name fails with server error `600 / OBE-00600 ... -4043 Access denied for user`; the stored uppercase `APPUSER@oboracle` succeeds. The driver sends the configured identity unchanged by design, so the `change_user_dsn_env` / `ChangeUser` caller must use the stored case on this target (documented in [usage](go-driver-usage.md) and [test tool](go-driver-test-tool.md)).
+- **First TLS `obtest` run**: 111 pass / 3 fail. `routines-client` failed with a TLS handshake transport error, `cursor-update` with a 10s context deadline exceeded during table setup, and Oracle `change-user` with the lowercase account case above. The two MySQL failures passed on an immediate focused rerun and in the clean full rerun, so they are recorded as non-reproduced transient failures rather than driver defects; that first run coincided with a concurrent full local Go test/lint workload.
+
+### Reproduction
+
+Configure `obtest` targets with `dsn_env`, `change_user_dsn_env` and:
+
+```json
+"tls": {"ca_file": "/path/to/ca.pem", "server_name": "172.16.2.101"}
+```
+
+For the integration suite set `OB_MYSQL_DSN`, `OB_ORACLE_DSN`, `OB_TEST_TLS_CA` (CA PEM path) and `OB_TEST_TLS_SERVER_NAME`; optional `OB_TEST_TLS_CLIENT_CERT`/`OB_TEST_TLS_CLIENT_KEY` enable mTLS. For the plaintext fixture pass, run the same command with the TLS variables unset.
 
 ## Historical detail policy
 

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"sync/atomic"
 	"testing"
 
@@ -294,7 +295,10 @@ func OpenReceiptLoss(t *testing.T, p Profile) (*sql.Conn, *ReceiptLossConn) {
 	t.Helper()
 	cfg := ProfileConfig(t, p)
 	if cfg.TLSConfig != nil {
-		t.Fatal("receipt-loss fixture requires a plaintext endpoint")
+		if os.Getenv("OB_TEST_REQUIRE") == "1" {
+			t.Fatal("receipt-loss fixture requires a plaintext endpoint")
+		}
+		t.Skip("receipt-loss fixture requires a plaintext endpoint")
 	}
 	cfg.Protocol = config.ProtocolOptions{Compression: config.FeatureOff, OB20: config.FeatureOff,
 		Checksum: config.FeatureOff, NewMetadata: config.FeatureOff, ProxyChecksum: config.FeatureOff,

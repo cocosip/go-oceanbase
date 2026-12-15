@@ -11,7 +11,7 @@ Architecture: use `database/sql` and its standard pool as the entry point. One p
 Technical baseline: Go 1.26; standard-library `database/sql`, `net`, `crypto/tls`, and `log/slog`; prefer pure Go. Evaluate necessary character-set and platform-authentication dependencies in their owning tasks.
 
 Specification: [Architecture design](go-driver-architecture-design.md); feature basis: [capability matrix](go-driver-capabilities.md); current status: [Development progress](go-driver-development-progress.md).
-> **范围修订（2026-11-04）**：Java Connector/J 的类层次、选项名、默认值和 JDBC 转义不是本驱动的开发或验收目标。本文件中出现的 Java 依据仅保留为协议行为/失败形状证据；不再新增 Java 选项对照清单、Java API 兼容层或 JDBC 转义实现。已删除 `go-driver-options-mapping.md` 与 `obconnector-j-architecture-outline.md`。
+> **Scope revision (2026-11-04):** Java Connector/J classes, option names, defaults, and JDBC escapes are not development or acceptance targets for this driver. Java references in this document survive only as evidence of protocol behavior/failure shapes; no further Java option comparison lists, Java API compatibility layers, or JDBC escape implementations will be added. `go-driver-options-mapping.md` and `obconnector-j-architecture-outline.md` have been deleted.
 
 ## 1. Usage and Current Baseline
 

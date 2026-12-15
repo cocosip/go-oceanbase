@@ -4,6 +4,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -26,14 +28,23 @@ type configuration struct {
 }
 
 type targetConfig struct {
-	Name             string `json:"name"`
-	DSN              string `json:"dsn,omitempty"`
-	DSNEnv           string `json:"dsn_env,omitempty"`
-	ChangeUserDSNEnv string `json:"change_user_dsn_env,omitempty"`
-	LocalImportSQL   string `json:"local_import_sql,omitempty"`
-	WarningSQL       string `json:"warning_sql,omitempty"`
-	CancelSQL        string `json:"cancel_sql,omitempty"`
-	CancelCode       uint32 `json:"cancel_code,omitempty"`
+	Name             string           `json:"name"`
+	DSN              string           `json:"dsn,omitempty"`
+	DSNEnv           string           `json:"dsn_env,omitempty"`
+	ChangeUserDSNEnv string           `json:"change_user_dsn_env,omitempty"`
+	TLS              *tlsTargetConfig `json:"tls,omitempty"`
+	LocalImportSQL   string           `json:"local_import_sql,omitempty"`
+	WarningSQL       string           `json:"warning_sql,omitempty"`
+	CancelSQL        string           `json:"cancel_sql,omitempty"`
+	CancelCode       uint32           `json:"cancel_code,omitempty"`
+}
+
+// tlsTargetConfig supplies the programmatic TLS settings a DSN cannot carry.
+type tlsTargetConfig struct {
+	CAFile         string `json:"ca_file,omitempty"`
+	ServerName     string `json:"server_name"`
+	ClientCertFile string `json:"client_cert_file,omitempty"`
+	ClientKeyFile  string `json:"client_key_file,omitempty"`
 }
 
 var targetName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
@@ -110,6 +121,43 @@ func (t targetConfig) driverConfig() (oceanbase.Config, error) {
 	// Acceptance fixtures must never cause creation of a database outside their manifest.
 	if cfg.CreateDatabaseIfMissing {
 		return cfg, errors.New("createDatabaseIfMissing is not allowed in acceptance targets")
+	}
+	tlsConfig, err := t.tlsConfig()
+	if err != nil {
+		return cfg, err
+	}
+	cfg.TLSConfig = tlsConfig
+	return cfg, nil
+}
+
+func (t targetConfig) tlsConfig() (*tls.Config, error) {
+	if t.TLS == nil {
+		return nil, nil
+	}
+	if t.TLS.ServerName == "" {
+		return nil, errors.New("tls.server_name is required")
+	}
+	if (t.TLS.ClientCertFile == "") != (t.TLS.ClientKeyFile == "") {
+		return nil, errors.New("tls.client_cert_file and tls.client_key_file must be configured together")
+	}
+	cfg := &tls.Config{ServerName: t.TLS.ServerName, MinVersion: tls.VersionTLS12}
+	if t.TLS.CAFile != "" {
+		pem, err := os.ReadFile(t.TLS.CAFile)
+		if err != nil {
+			return nil, errors.New("cannot read tls.ca_file")
+		}
+		roots := x509.NewCertPool()
+		if !roots.AppendCertsFromPEM(pem) {
+			return nil, errors.New("tls.ca_file contains no certificates")
+		}
+		cfg.RootCAs = roots
+	}
+	if t.TLS.ClientCertFile != "" {
+		certificate, err := tls.LoadX509KeyPair(t.TLS.ClientCertFile, t.TLS.ClientKeyFile)
+		if err != nil {
+			return nil, errors.New("cannot load tls.client_cert_file and tls.client_key_file")
+		}
+		cfg.Certificates = []tls.Certificate{certificate}
 	}
 	return cfg, nil
 }

@@ -64,6 +64,7 @@ Each target supports:
 | `name` | Unique 1–64-character ASCII letter/digit/underscore/hyphen label, starting with a letter/digit |
 | `dsn_env` / `dsn` | Exactly one: DSN environment-variable name or inline DSN; prefer environment sources for credentials |
 | `change_user_dsn_env` | Optional second-identity DSN environment name; only identity/default schema are read, not address/protocol. Must use the same endpoint, tenant and mode, and differ from the primary identity |
+| `tls` | Optional TLS object for the programmatic `Config.TLSConfig` that a DSN cannot carry. Fields: `server_name` (required), `ca_file` (optional; empty uses system roots) and `client_cert_file`/`client_key_file` (optional pair for mTLS). The driver verifies the server certificate; `InsecureSkipVerify` is not offerable. TLS 1.2 is the minimum, and TLS 1.3 is negotiated when supported |
 | `local_import_sql` | Optional deployment-specific LOCAL import SQL containing {table}, requesting filename input; both modes generate LOAD DATA LOCAL INFILE by default |
 | `warning_sql` | Optional successful SQL producing nonzero warnings; MySQL defaults to a nonnumeric CAST. Oracle creates a uniquely named invalid procedure, registers its cleanup, and recompiles it on the pinned session to produce a compilation warning; this default needs CREATE PROCEDURE permission |
 | `cancel_sql` | Optional long-running SQL; by default, create a table and hold a row lock, then cancel another session's waiting UPDATE |
@@ -86,7 +87,26 @@ To cover both modes and OBProxy in one run, configure each available endpoint se
 }
 ```
 
-Every listed target is required; missing DSNs fail before any connection. Remove unavailable endpoints rather than treating them as covered. Additional targets can represent TLS, compression, OB20, transports or authentication, using corresponding DSNs. The tool does not provision domains, certificates or platform services.
+Every listed target is required; missing DSNs fail before any connection. Remove unavailable endpoints rather than treating them as covered. Additional targets can represent compression, OB20, transports or authentication using corresponding DSNs; TLS targets additionally use the `tls` object. The tool does not provision domains, certificates or platform services.
+
+TLS is configured through the `tls` object, not through DSN options:
+
+```json
+{
+  "targets": [
+    {
+      "name": "mysql-direct-tls",
+      "dsn_env": "OB_MYSQL_DSN",
+      "change_user_dsn_env": "OB_MYSQL_CHANGE_USER_DSN",
+      "tls": {"ca_file": "/path/to/ca.pem", "server_name": "172.16.2.101"}
+    }
+  ]
+}
+```
+
+The same target shape runs all 72 scenarios over TLS. `-check` validates the certificate files and keys as part of connection configuration without connecting. Compression, OB20, checksums and other protocol switches remain DSN options; proxy/multi-node targets still need their real endpoint DSNs.
+
+Oracle mode on OceanBase 4.4.2.2 matches the account name case-sensitively during `COM_CHANGE_USER`, although the initial login accepts other case. Configure `change_user_dsn_env` with the stored uppercase account name (for example `APPUSER@oboracle`, not `appuser@oboracle`); lowercase was rejected with `600 / OBE-00600 ... -4043 Access denied for user`. The driver sends the configured identity unchanged by design.
 
 ## Scenarios and generated data
 
@@ -213,6 +233,6 @@ Scalar scenarios explicitly use `Session.CompatibleMysqlVersion=8` to retain MyS
 
 The generated-key scenario executes `ALTER TABLE ... AUTO_INCREMENT=9223372036854775808` on its own table, requiring corresponding DDL privileges and target-version support for the unsigned BIGINT auto-increment range. It does not change global or tenant auto-increment settings. Standard `LastInsertId` returns int64, so out-of-range values are checked for overflow errors and stored range only; the Execute summary supplies exact full-ID comparison. 31 public-driver/in-memory-protocol workflows check assertions, boundaries and cleanup after failure; they do not prove real version-specific allocation behavior.
 
-The current minimum Go version is 1.26. Before the upgrade, full-package builds, unit tests, vet and integration compilation passed on Windows amd64 with Go 1.25.0/1.26.0. See [development progress](go-driver-development-progress.md) for successive evidence covering repeated tool regressions, repository-wide golangci-lint with ordinary/integration tags, Windows/386, `-list`, configuration `-check` and documentation checks. All 72 scenarios have live evidence from the 2026-11-04 direct runs (114 pass / 0 fail / 3 skip / 27 not applicable); CI only adds the database-free `-list` check. `TestScenarioDocumentation` fails the unit suite when the registry and the scenario table above disagree in either direction.
+The current minimum Go version is 1.26. Before the upgrade, full-package builds, unit tests, vet and integration compilation passed on Windows amd64 with Go 1.25.0/1.26.0. See [development progress](go-driver-development-progress.md) for successive evidence covering repeated tool regressions, repository-wide golangci-lint with ordinary/integration tags, Windows/386, `-list`, configuration `-check` and documentation checks. All 72 scenarios have live evidence from the 2026-11-04 plaintext direct runs and again from the 2026-12-15 TLS-enabled direct run (114 pass / 0 fail / 3 skip / 27 not applicable each, MySQL 55/0/2/15 and Oracle 59/0/1/12); CI only adds the database-free `-list` check. `TestScenarioDocumentation` fails the unit suite when the registry and the scenario table above disagree in either direction.
 
 The new temporal scenarios have offline workflow coverage only. TestParsedTemporalTypes skipped all 24 target cases because no DSNs were configured for this change; compilation, offline checks and unit tests must not increase the database acceptance count. Earlier live results retain their historical scope.

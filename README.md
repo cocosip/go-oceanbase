@@ -2,9 +2,9 @@
 
 A Go `database/sql` driver for OceanBase in MySQL and Oracle compatibility modes. Use the standard library for queries, prepared statements and transactions, and the same `oceanbase` package for batch execution, LOBs, cursors and XA.
 
-**Status: release candidate.** Direct-target acceptance is complete for OceanBase 4.4.2.2 in both compatibility modes: the 72-scenario acceptance tool reached **114 pass / 0 fail / 3 skip / 27 not applicable**, the full integration suite passed, and both-mode `ChangeUser` passed with second identities. TLS, compression, OBProxy/multi-node, plugin/KDC and Linux-client combinations require deployments the current endpoints cannot provide and are recorded as unverified boundaries, not client gaps. See the [release-readiness assessment](docs/go-driver-completeness.md#发布就绪评估release-readiness) and the [compatibility matrix](docs/go-driver-compatibility-matrix.md).
+**Status: release candidate.** Direct-target acceptance is complete for OceanBase 4.4.2.2 in both compatibility modes. On 2026-12-15 a TLS-enabled direct 4.4.2.2 endpoint reached **114 pass / 0 fail / 3 skip / 27 not applicable** with the 72-scenario acceptance tool over TLS, and both-mode `ChangeUser` passed with second identities. Compression, OBProxy/multi-node, plugin/KDC, mTLS/certificate rotation and Linux-client combinations require deployments the current endpoint cannot provide and are recorded as unverified boundaries, not client gaps. See the [release-readiness assessment](docs/go-driver-completeness.md#release-readiness-assessment) and the [compatibility matrix](docs/go-driver-compatibility-matrix.md).
 
-The [2026-10-20 release validation](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. Licensed under [MIT](LICENSE).
+The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. Licensed under [MIT](LICENSE).
 
 ## Requirements
 
@@ -97,13 +97,13 @@ Configure `TLSConfig` with trusted CAs and a server name when encryption is requ
 
 Availability depends on compatibility mode, server version, negotiated capabilities and platform. The [compatibility matrix](docs/go-driver-compatibility-matrix.md) records those boundaries. Resource APIs require a pinned `*sql.Conn` or `*sql.Tx`; close rows and resources before releasing their session.
 
-## Server-side unavailable combinations
+## Deployment-dependent verification boundaries
 
 These are deployment boundaries, not missing Go features. The driver reports them explicitly instead of simulating success. The [compatibility matrix §0](docs/go-driver-compatibility-matrix.md#0-server-side-unavailable-verification-release-boundary) records the exact evidence.
 
 | Combination | Why it is unverified | Driver behavior |
 | --- | --- | --- |
-| TLS / mTLS | The endpoint reports `have_ssl=YES` but has no certificates configured | Plaintext unless `TLSConfig` is set; certificate and mTLS logic covered by local peer tests |
+| TLS / mTLS | TLS is enabled on `172.16.2.101:2881` and verified live with CA + hostname/IP SAN in both modes (admin and business accounts; wrong server name rejected). mTLS and certificate rotation remain unverified because no client certificate was issued. The endpoint also still accepts plaintext | Plaintext unless `TLSConfig` is set; configure trusted CAs and `ServerName`; certificate and mTLS logic also covered by local peer tests |
 | Compression | The direct endpoint does not advertise `CLIENT_COMPRESS` | `compression=required` fails negotiation with an explicit unsupported-capability error |
 | OBProxy, multi-node, OCP | Only a direct single-endpoint 2881 is available (2883 is not a usable protocol endpoint) | Direct-target behavior verified; proxy and topology paths unverified |
 | Plugin / KDC | No vendor plugin runtime or KDC is deployed | No per-plugin support is claimed |

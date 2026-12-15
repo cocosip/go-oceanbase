@@ -1,6 +1,6 @@
 # OceanBase Go Driver Development Progress
 
-Last updated: 2026-11-12. Task definitions are in the [development plan](go-driver-development-plan.md); behavior contracts are in the [architecture design](go-driver-architecture-design.md).
+Last updated: 2026-12-15. Task definitions are in the [development plan](go-driver-development-plan.md); behavior contracts are in the [architecture design](go-driver-architecture-design.md).
 
 ## 1. Current Status
 
@@ -14,7 +14,6 @@ Last updated: 2026-11-12. Task definitions are in the [development plan](go-driv
 - No local Linux distribution is installed. Verified hosted baseline CI provides platform/unit evidence, while current-patch hosted CI, real Linux VC/native authentication, deployed OBProxy/OCP, TLS-positive and cluster failover remain separate checks. A successful local full race rerun follows an intermittent Unix Socket shutdown timeout; both logs are retained.
 - 2026-11-03 platform matrix: `GOOS=windows GOARCH=386 go test ./...` passed the full suite; `go build -tags integration` and `go build -tags gssapi` passed for linux/amd64, linux/arm64 and darwin/arm64, and `go vet -tags "gssapi,gssapitest,obproxy,obproxytest"` passed on the same targets. Native Linux/macOS execution and hosted CI remain external.
 - 2026-11-03 environment confirmation: the operator confirmed the server cannot provide TLS/mTLS, required compression, OBProxy/OCP/multi-node, native Linux/macOS runtime, named timezone or hosted CI, and no newer target is available for the U01–U03 native RECORD/ANYDATA/LOB wire shapes. These entries stay recorded as environment prerequisites, not accepted or closed.
-- 换机续跑：环境变量、验证命令、一次性 fixture 与阻塞项汇总见 [交接说明](continuation-handoff.md)。
 
 These external conditions do not block independent local development. For tasks requiring a real environment, first complete the independently verifiable implementation, then accurately record the integration prerequisites. This must not reduce Oracle compatibility-mode or other advanced-capability scope.
 
@@ -103,7 +102,7 @@ A milestone completes only after all its tasks pass acceptance and prerequisite 
 
 ## 5. Validation Combinations and Evidence
 
-> 编号范围：本节 `V01–V14` 是**验收组合**编号；[缺失矩阵](go-driver-completeness.md)的 `V01–V17` 是**待验收项**编号，两套命名空间独立，跨文档引用时须带文档名。
+> Numbering scope: in this section, `V01–V14` are **acceptance combination** IDs; the `V01–V17` in the [missing-feature matrix](go-driver-completeness.md) are **pending acceptance item** IDs. The two namespaces are independent; cross-document references must name the document.
 
 ### 5.1 Targets and Mandatory Validation Sets
 
@@ -1138,7 +1137,7 @@ Next step: one directly executable action
 
 
 - Environment: OceanBase 4.4.2.2 in both compatibility modes (`SELECT ob_version()`), Go 1.27.3 windows/amd64, one business identity per mode; no second identity, OBProxy or TLS fixture was supplied.
-- `cmd/obtest`: 71 scenarios × 2 targets = 142 items → **110 pass / 0 fail / 5 skip / 27 not applicable** (MySQL 53/0/3/15; Oracle 57/0/2/12). Skips: MySQL XA suspend/join (1398, B01), Oracle NCLOB (902, S01) and both-mode `change-user` (no second identity).（该次运行包含其后撤回的 `jdbc-escapes`；撤回后基线为 70 场景 108/0/5/27。）
+- `cmd/obtest`: 71 scenarios × 2 targets = 142 items → **110 pass / 0 fail / 5 skip / 27 not applicable** (MySQL 53/0/3/15; Oracle 57/0/2/12). Skips: MySQL XA suspend/join (1398, B01), Oracle NCLOB (902, S01) and both-mode `change-user` (no second identity). (That run included the subsequently withdrawn `jdbc-escapes`; after the withdrawal the baseline is 70 scenarios 108/0/5/27.)
 - First live run of the new scenarios: `extended-types`, `geometry`, `oracle-spatial`, `oracle-urowid`, `oracle-xml`, `oracle-number-scale`, `mysql-charset`, `oracle-binary-float`, `mysql-utf16le`, `oracle-synonym`, `mysql-enum-set`, `mysql-generated-columns` and the mode-neutral `floats`/`char-padding`/`empty-lob`/`metadata-patterns`/`oracle-identity`/`metadata-indexes`/`metadata-routines`/`statement-parameters`/`metadata-type-info`/`views` all passed, covering the 7600 dimension rejection, `[NaN,0,0]` → `[0,0,0]` normalization, the 3548 missing-SRS rejection from both bound and literal SQL, the 13029 SDO rejection with no stored row, bit-exact DOUBLE/BINARY_DOUBLE extremes with Oracle negative-zero normalization cross-checked against a literal `DUMP` control, a long extended `ROWID` captured, rebound through a reused prepared statement and bound IN OUT, XMLTYPE serialization/NULL/metadata through both read paths, negative-scale `NUMBER(10,-2)` rounding with `NUMBER(5,8)` magnitude limits plus driver-reported precision/scale, seven strict legacy charset columns whose frozen bytes and legacy result decoding match, BINARY_FLOAT float32 precision with NaN/±Inf next to exact BINARY_DOUBLE, utf16le result conversion with surrogate-pair bytes, view/synonym usage with synonym dictionary identity, ENUM/SET normalization with invalid-member rejection, generated column recomputation with write rejection, per-mode CHAR blank padding, empty-LOB versus NULL fidelity, dictionary pattern escaping versus wildcard semantics, Oracle identity keys with the auto-increment flag, index/server-info dictionaries, routine/parameter dictionaries prepared-statement parameter metadata, built-in type families and updatable views.
 - Full integration suite: `go test -tags integration ./... -count=1 -timeout 40m` reported every package `ok` with no failures (`internal/valuecodec` 112s, `internal/statement` 57s); proxy profiles skipped because no proxy identity was configured.
 - Targeted probes re-confirmed the blocked external shapes on this target: native RECORD/ANYDATA output still returns 600/0A000 (`-4007, nested table type not supported`), so U02/U03 stay unimplemented; RoaringBitmap direct bytes are rejected while `rb_from_string` works (B11); MySQL XA SUSPEND/JOIN remain 1398 (B01); Oracle NCLOB remains 902 (S01).
@@ -1212,7 +1211,7 @@ This record manages development facts/next actions only, without separate walkth
 
 - Walked all scenarios added this session for failure/cleanup consistency. Two real gaps fixed in `identifier-length`: an unexpectedly accepted over-long table name now drops that table, and an unexpectedly accepted over-long column now drops that column, before the scenario fails — previously the object/column would leak into the shared database.
 - Extended the identifier fixture cases for those two paths (drop statements are served by the fixture and cleanups complete), and `TestIdentifierLengthWorkflow` covers 12 cases per two modes again.
-- Added §7 "恢复后 30 分钟最小验证序列" to [pending-live-verification.md](pending-live-verification.md) so a recovered target yields a release conclusion in one pass.
+- Added §7 "Minimal 30-Minute Verification Sequence After Recovery" to [pending-live-verification.md](pending-live-verification.md) so a recovered target yields a release conclusion in one pass.
 - Server remains broken; live verification of `identifier-length`/`topology-sources` still pending (registered 72, live-verified 70 with 108/0/5/27).
 
 #### 2026-11-04 Round 33b: JDBC escape feature withdrawn (Java-only syntax)
@@ -1224,7 +1223,7 @@ This record manages development facts/next actions only, without separate walkth
 
 - Removed the two Java/JDBC documentation matrices: `go-driver-options-mapping.md` (Java Connector/J option inventory/defaults/aliases) and `obconnector-j-architecture-outline.md` (Java driver structure analysis). Every reference was rewritten: the usage guide now documents Go option names only, README/capability/compatibility/plan/progress/test-tool links point to the Go architecture/usage documents, and a scope banner states that Java classes, option names, defaults and JDBC escapes are not development or acceptance targets. Java/Connector-J sources remain cited only where they are protocol or error-shape evidence.
 - Rewrote the Java-derived requirement lines in the development plan (goal statement, option-inventory deliverables, D32 per-option comparison, the Java mapping table rows) so the remaining tasks describe Go configuration self-consistency rather than parity with another driver's option list.
-- Reloaded the missing-feature matrix ([completeness](go-driver-completeness.md) §"2026-11-04 范围重载与后续推进"): G rows are implemented/verified or require rejected server wire shapes (U02/U03); D28/D30/D31/D32 depend on platform/live acceptance; C rows are optional extensions; S/B/A/ENV/V require target or deployment. The matrix now has no Go-side feature implementable offline.
+- Reloaded the missing-feature matrix ([completeness](go-driver-completeness.md) §"2026-11-04 Scope Reload and Subsequent Progress"): G rows are implemented/verified or require rejected server wire shapes (U02/U03); D28/D30/D31/D32 depend on platform/live acceptance; C rows are optional extensions; S/B/A/ENV/V require target or deployment. The matrix now has no Go-side feature implementable offline.
 - Verification of the doc refactor: documentation link/UTF-8 validator (deleted files no longer referenced), full unit suite, vet, ordinary and integration-tag golangci-lint, `-race ./cmd/obtest`, LF-normalized gofmt, `go mod tidy -diff` and the secret scan all pass.
 #### 2026-11-04 Round 35: call-package code walkthrough (no database)
 
@@ -1342,3 +1341,12 @@ This record manages development facts/next actions only, without separate walkth
 - Removed dead `ScanComplex`/`ParseComplexScalar`; collapsed the duplicated lenenc encoders into `wire.AppendLenEnc`, the snapshot budget into `valuecodec`, and `sameParameterTypes` into `wire.SameParameterTypes`; `ColumnLength` no longer rebuilds its width table per column.
 - `TestPackageDependencies` now lists the windows and linux package graphs, closing the platform-only-import blind spot that a single-GOOS listing left.
 - Added `internal/lifetime` cleanup tests, and documented the shared-memory wait ceiling plus the Oracle XA autocommit window.
+
+#### 2026-12-15 Round 65: TLS acceptance path, live revalidation and documentation language unification
+
+- Added an optional `tls` object to `cmd/obtest` targets (`ca_file`, required `server_name`, optional `client_cert_file`/`client_key_file`) so the programmatic `Config.TLSConfig` that a DSN cannot carry is available to all 72 acceptance scenarios; `-check` validates the files and key pair without connecting. Offline tests cover the TLS object, CA validation, mTLS pair loading, mismatched/missing files and rejection of unknown JSON fields.
+- Added integration-suite TLS configuration through `OB_TEST_TLS_CA`, `OB_TEST_TLS_SERVER_NAME` and optional `OB_TEST_TLS_CLIENT_CERT`/`OB_TEST_TLS_CLIENT_KEY` in `internal/integrationtest`; `OpenReceiptLoss` now skips plaintext-only fault-injection tests when TLS is configured (fatal only with `OB_TEST_REQUIRE=1`) so the TLS pass and the separate plaintext pass each remain meaningful.
+- Live revalidation on the TLS-enabled `172.16.2.101:2881` (OceanBase 4.4.2.2, Go 1.27.4, Windows/amd64): all 72 scenarios over TLS reached **114 pass / 0 fail / 3 skip / 27 not applicable** (MySQL 55/0/2/15, Oracle 59/0/1/12), with both-mode `change-user` passing (`APPUSER@oboracle` as the Oracle second identity); the full integration suite passed with TLS enabled and again over plaintext with `-p 1` so the receipt-loss/result-tail-loss fixtures ran. TLS probes verified CA + IP SAN validation, TLS 1.3, rejection of a wrong `ServerName`, plaintext still accepted, and `compression=required` still unsupported.
+- Recorded target-specific notes: OceanBase 4.4.2.2 Oracle `COM_CHANGE_USER` matches the account name case-sensitively (use the stored uppercase account); the first TLS acceptance run had two non-reproduced transient failures (`routines-client` TLS handshake transport error, `cursor-update` deadline) that passed on isolated rerun and on the clean full rerun; one first plaintext full-suite `TestMetadataCatalog/mysql` 30s context timeout passed in isolation and in the serial plaintext rerun.
+- Offline checks on this change: `go test ./... -count=1`, `go vet ./...`, `golangci-lint run ./...`, `golangci-lint run --build-tags=integration ./...` and `go test -race ./... -count=1` all passed.
+- Unified all repository documentation to English (translated capabilities, completeness, pending-verification and remaining mixed notes; updated heading anchors and cross-file links) and removed the obsolete `docs/continuation-handoff.md` along with its references.
