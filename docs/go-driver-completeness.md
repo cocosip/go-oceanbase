@@ -216,7 +216,6 @@ This report preserves unavailable and rejected shapes; it does not declare the c
 
 ### Release Recommendations
 
-- The current latest release tag is `v0.4.0` (2026-11-23, including the `Mode` → `CompatibilityMode` rename); the `v0.3.0` recommendation in the 2026-11-04 document has already been released and should no longer be treated as a pending release.
 - Release notes must list both the "unverified deployment combinations" (six items in the table above) and "server rejections on the designated target" (category B), and must not describe them as Go features to be added.
 - Code release conditions are met: on 2026-12-15 the current code passed full `go test ./... -count=1`, `go vet ./...`, `golangci-lint run ./...`, `golangci-lint run --build-tags=integration ./...` and `go test -race ./... -count=1` (Go 1.27.4, Windows/amd64, CGO enabled); on the TLS direct target `obtest` gave 114/0/3/27, and the full integration suite passed both with TLS and in a separate plaintext run (plaintext injection fixtures such as receipt-loss are skipped in the TLS round and run in the plaintext round).
 
