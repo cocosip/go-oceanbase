@@ -43,7 +43,7 @@ The first post-recovery `mysql-direct identifier-length` run failed with "long t
 
 ### Remaining environment boundaries (as of 2026-11-04; superseded by the TLS run above)
 
-TLS/mTLS, required compression, OBProxy/multi-node/OCP, plugins/KDC, B21 proxy reauthentication and Linux client transports cannot be exercised on the supplied endpoints; see the [compatibility matrix §0](go-driver-compatibility-matrix.md#0-server-side-unavailable-verification-release-boundary) and [pending verification](pending-live-verification.md). They are deployment boundaries, not Go implementation gaps.
+TLS/mTLS, required compression, OBProxy/multi-node/OCP, plugins/KDC, B21 proxy reauthentication and Linux client transports cannot be exercised on the supplied endpoints; see the [compatibility matrix §0](go-driver-compatibility-matrix.md#0-server-side-unavailable-verification-release-boundary). They are deployment boundaries, not Go implementation gaps.
 
 ### Reproduction
 
@@ -93,7 +93,7 @@ Final standalone selection: 35 pass / 1 fail / 4 skip / 5 not applicable. The re
 
 ## 2026-10-20 release validation
 
-Release decision: no reviewed release-blocking code gap within the documented scope; the multi-target acceptance total remained 0/32 and no tag/package was published.
+Release decision: no reviewed release-blocking code gap within the documented scope; no tag/package was published.
 
 Changes: Oracle sensitive cursors now refresh by ROWID (opening snapshot semantics, positional ordering and hidden column preserved); LOCAL import transaction safety shared by both modes; MIT license; four-session concurrent transaction test; correct learned OBJECT/collection examples.
 
@@ -178,4 +178,4 @@ For the integration suite set `OB_MYSQL_DSN`, `OB_ORACLE_DSN`, `OB_TEST_TLS_CA` 
 
 ## Historical detail policy
 
-Per-target scripts, raw reports (`obtest-run-*.json`), probe programs and local logs were kept out of the repository; this record keeps their conclusions, counts and reproduction boundaries. Earlier deleted reports are superseded by the sections above and by the [pending verification list](pending-live-verification.md). For current capability status see the [capability matrix](go-driver-capabilities.md), [missing-feature matrix](go-driver-completeness.md) and [compatibility matrix](go-driver-compatibility-matrix.md).
+Per-target scripts, raw reports (`obtest-run-*.json`), probe programs and local logs were kept out of the repository; this record keeps their conclusions, counts and reproduction boundaries. Earlier deleted reports are superseded by the sections above. For current capability status see the [capability matrix](go-driver-capabilities.md), [missing-feature matrix](go-driver-completeness.md) and [compatibility matrix](go-driver-compatibility-matrix.md).

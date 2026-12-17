@@ -40,7 +40,7 @@ The following items are **not Go implementation gaps**. They cannot be completed
 | B21 Oracle proxy reauthentication | A different server/OBProxy version that applies the proxy target on `COM_CHANGE_USER` | 4.4.2.2 keeps `CURRENT_USER` as the proxy account after reauthentication | The driver rejects the proxy target on exactly this version instead of reporting a false success |
 | D28 / ENV05 Linux client transports | A Linux **client** runtime (Unix socket, shared memory, OBProxy VC, system GSSAPI); unrelated to the server OS | Local host is Windows with no WSL distribution or Docker | Client-side platform transports stay unverified; core driver builds without cgo |
 
-See the [missing-feature matrix](go-driver-completeness.md#release-readiness-assessment) for the release-readiness view and the [pending verification list](pending-live-verification.md) for the exact reproduction boundaries.
+See the [missing-feature matrix](go-driver-completeness.md#release-readiness-assessment) for the release-readiness view.
 
 ## 1. Handshake, Authentication, and Modes
 
@@ -189,7 +189,7 @@ See architecture §9.0.4, §10.2, §12.5, §17.1.1 for pinned source/default dif
 | P-MP | MySQL compatibility mode via OBProxy | Unconfirmed / unconfirmed | Integration deferred, unverified |
 | P-OP | Oracle compatibility mode via OBProxy | Unconfirmed / unconfirmed | Integration deferred, unverified |
 
-Before future real-environment runs, pin target versions, authentication plugins, transports, and declared positive/rejection paths. [Development progress](go-driver-development-progress.md) V01–V14 governs full capability acceptance/evidence. Local simulation cannot replace real compatibility acceptance.
+Before future real-environment runs, pin target versions, authentication plugins, transports, and declared positive/rejection paths. Local simulation cannot replace real compatibility acceptance.
 
 ## 4. Scalars, Character Sets, and Time (D12)
 

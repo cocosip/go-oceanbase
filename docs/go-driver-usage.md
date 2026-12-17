@@ -1,6 +1,6 @@
 # OceanBase Go driver usage guide
 
-This guide describes the current public API. See [development progress](go-driver-development-progress.md) for implementation status and the [compatibility matrix](go-driver-compatibility-matrix.md) for target-specific limits. The minimum Go version is 1.26. Networked examples have compilation evidence; live acceptance is limited to the explicitly recorded tests in the [recovery report](live-validation.md) and [charset/NUL follow-up](live-validation.md).
+This guide describes the current public API. See the [compatibility matrix](go-driver-compatibility-matrix.md) for target-specific limits. The minimum Go version is 1.26. Networked examples have compilation evidence; live acceptance is limited to the explicitly recorded tests in the [live validation record](live-validation.md).
 
 ## 1. Connections, compatibility modes and logging
 
@@ -237,7 +237,7 @@ The full suite compiles both main examples without running main. Example functio
 
 Local performance sampling uses offline protocol peers; see [benchmarks](go-driver-benchmarks.md). Ordinary unit tests check the same operations and results.
 
-Outstanding work includes native VC platform execution; live-service acceptance of Shared Memory and other platform features; behavioral/default differences for all Java settings; full live database benchmarks and long-term resource curves; live database integration; actual Linux execution; remote CI; and race evidence on targets other than the local Windows host (the full suite passed under `-race` there on 2026-11-04 with `CGO_ENABLED=1`; CI still runs zero-cgo without race). D28/D32 and their dependencies retain the complete scope. This guide and its examples add no acceptance conclusions.
+Outstanding work includes native VC platform execution; live-service acceptance of Shared Memory and other platform features; behavioral/default differences for all Java settings; full live database benchmarks and long-term resource curves; live database integration; actual Linux execution; remote CI; and race evidence on targets other than the local Windows host (the full suite passed under `-race` there on 2026-11-04 with `CGO_ENABLED=1`; CI still runs zero-cgo without race). Platform implementation and live acceptance remain incomplete. This guide and its examples add no acceptance conclusions.
 
 The two MySQL profiles for manual TestCreateDatabaseSessions additionally require OB_MYSQL_CREATE_DATABASE_DSN / OBPROXY_MYSQL_CREATE_DATABASE_DSN credentials allowed to create/drop temporary databases, query information_schema.SCHEMATA and read/write their tables. The test generates a random name, verifies absence, creates it, checks new/existing database behavior and InitSQL, closes application sessions and attempts deletion. Insufficient privileges and cleanup failures must be reported. Missing fixtures fail when OB_TEST_REQUIRE=1. This test was compiled only, without a database connection.
 

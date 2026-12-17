@@ -1,8 +1,8 @@
 # OceanBase Go Driver Architecture Design
 
-Current direct Oracle runtime evidence and remaining compatibility gaps are in [Oracle-mode live validation](live-validation.md). Oracle 4.4.2.2 sensitive-cursor freshness remains a failing acceptance condition; native scroll support alone does not establish fresh committed values. Historical untested statements below are qualified only by the combinations in that report.
+Current direct Oracle runtime evidence and remaining compatibility gaps are in the [live validation record](live-validation.md) and the [compatibility matrix](go-driver-compatibility-matrix.md). Historical untested statements below are qualified only by the combinations in those records.
 
-Status: architecture and interface contracts. Refer to development progress for the local implementation and acceptance status of each item. This document targets complete feature adaptation; basic CRUD is not the final scope.
+Status: architecture and interface contracts. This document covers the driver's intended feature scope beyond basic CRUD; current behavior and limits are in the [usage guide](go-driver-usage.md) and [compatibility matrix](go-driver-compatibility-matrix.md).
 
 ## 1. Goals, Confirmed Requirements, and Design Baseline
 
@@ -17,7 +17,6 @@ Confirmed requirements:
 
 Reference baseline:
 
-- See the [Development Plan](go-driver-development-plan.md) for implementation tasks. Maintain task status and verification evidence in [Development Progress](go-driver-development-progress.md).
 - Java source (protocol/error-shape evidence only, not an API or option target): [oceanbase/obconnector-j](https://github.com/oceanbase/obconnector-j), version `2.4.14`, commit `6adc311ba5db8b2f19f98f3e6e4734667fdfdda1`.
 - Standard library source reference: Go `1.27.2`. The `database/sql` and `database/sql/driver` interface contracts have been reviewed; the selected interfaces already exist in Go 1.26. Compilation and testing must use a genuine Go 1.26 toolchain.
 - Historical Go API lists have also been checked: `RowsNextResultSet` dates from Go 1.8, `sql.Out` / `NamedValueChecker` from Go 1.9, and `slog` / `context.AfterFunc` from Go 1.21. None of these core mechanisms requires Go 1.26 or 1.27.
@@ -1727,7 +1726,7 @@ Routine CI was simplified on 2026-10-26 to three-platform unit tests, Linux buil
 
 Type matrices cross mode, text/binary, NULL/empty, max/min/overflow, encoding, timezone, precision at minimum. Mock-only complex/locator tests cannot claim server compatibility.
 
-D01 establishes CI installing actual Go 1.26.x for Linux/Windows amd64 test/vet/dependencies. D02 adds import-edge checks/protocol fuzz/386; D04 requires explicit integration; D06 adds supported-platform concurrent resources. Driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. CI continuously verifies `CGO_ENABLED=0`; run races manually in cgo environments. Extend checks with capabilities and complete D32 matrix rather than delaying CI until delivery. Required combinations/status aggregation are fixed in [Development Progress §5](go-driver-development-progress.md#5-validation-combinations-and-evidence), not implementer-selected successful subsets.
+CI installs actual Go 1.26.x for Linux/Windows amd64 test/vet/dependencies, checks import edges/protocol fuzz/386, requires explicit integration, and adds supported-platform concurrent resources. The driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. CI continuously verifies `CGO_ENABLED=0`; run races manually in cgo environments. Do not replace required checks with implementer-selected successful subsets.
 
 ### 20.2 Acceptance Scenarios for These Contracts
 
@@ -1770,7 +1769,7 @@ Implementation must establish these through source/server evidence; they do not 
 - Actual platform targets/necessary dependencies for authentication/special transports.
 - Ignored/unsupported Java test scenarios; source class existence alone is no behavior commitment.
 
-Core/extensions have local implementations. Pre-upgrade Go 1.25/1.26 Windows builds/tests/lint were run; current Go 1.26 verification is in Development Progress. Platform runs/live compatibility need separate evidence. [Development Progress](go-driver-development-progress.md) governs implementation/dependency/acceptance status; architecture/local peers are not server acceptance.
+Core/extensions have local implementations. Platform runs and live compatibility need separate evidence; architecture and local peers are not server acceptance.
 
 ## 22. Core Evidence Index
 

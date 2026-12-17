@@ -144,8 +144,6 @@ Performance pass/fail thresholds are intentionally not defined. Live database th
 | [Feature gaps and limitations](docs/go-driver-completeness.md) | Driver gaps separated from server, permission, environment and verification limits |
 | [Compatibility matrix](docs/go-driver-compatibility-matrix.md) | Feature support, conditions and verification status |
 | [Architecture](docs/go-driver-architecture-design.md) | Public contracts, protocol design and package boundaries |
-| [Development plan](docs/go-driver-development-plan.md) | D01–D32 scope and delivery stages |
-| [Development progress](docs/go-driver-development-progress.md) | Implementation history and verification evidence |
 | [Benchmarks](docs/go-driver-benchmarks.md) | Local protocol-peer scenarios, commands, samples and limitations |
 | [Live validation record](docs/live-validation.md) | Merged live-database evidence, current baseline and dated results |
 | [Acceptance tool](docs/go-driver-test-tool.md) | Configure and run the standalone `obtest` database suite |
@@ -187,4 +185,4 @@ On a `v*` tag push, CI calls the reusable [release workflow](.github/workflows/r
 
 Dedicated fuzz campaigns, Linux/386 checks, extended stability runs and live database acceptance run outside routine CI. Their tests and local commands remain available; ordinary unit tests still run fuzz seeds and the default resource checks. Live integration requires explicit database configuration and `OB_TEST_REQUIRE=1`; routine CI does not read database credentials. Race detection requires a separate cgo-enabled run.
 
-Workflow definitions and local results are not evidence of successful remote execution. Live OceanBase/OBProxy acceptance, platform coverage and race results remain subject to the evidence recorded in development progress.
+Workflow definitions and local results are not evidence of successful remote execution. Live OceanBase/OBProxy acceptance, platform coverage and race results remain subject to the evidence recorded in the [live validation record](docs/live-validation.md) and [compatibility matrix](docs/go-driver-compatibility-matrix.md).

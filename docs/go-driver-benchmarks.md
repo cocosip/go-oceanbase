@@ -96,7 +96,7 @@ Reproduce with `go test . -run '^$' -bench '^BenchmarkDriver$/.*/batch-(rewrite|
 
 ## 5. Outstanding verification
 
-Live CRUD, caching, native batch optimization, streaming LOB/cursor performance in both modes over direct/OBProxy connections, network and multi-connection load, and long-term memory/handle/goroutine curves have not run. Actual Linux execution and remote CI remain missing; the race detector does run on the local Windows host (full suite passed 2026-11-04 with `CGO_ENABLED=1`). D32 is not complete; implementation remains 28/32 and acceptance 0/32. See [development progress](go-driver-development-progress.md).
+Live CRUD, caching, native batch optimization, streaming LOB/cursor performance in both modes over direct/OBProxy connections, network and multi-connection load, and long-term memory/handle/goroutine curves have not run. Actual Linux execution and remote CI remain missing; the race detector does run on the local Windows host (full suite passed 2026-11-04 with `CGO_ENABLED=1`).
 
 ## 6. Offline resource stability checks
 
