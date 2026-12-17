@@ -36,8 +36,10 @@ func (e *Engine) BeginTx(ctx context.Context, opts driver.TxOptions) (*control.T
 // FinishTransaction cleans transaction resources before COMMIT or ROLLBACK.
 func (e *Engine) FinishTransaction(t *control.Transaction, commit bool) error {
 	ctx := t.Context()
-	cancel := func() {}
-	if !commit {
+	var cancel context.CancelFunc
+	if commit {
+		ctx, cancel = context.WithTimeout(ctx, e.Config().Limits.CommitTimeout)
+	} else {
 		ctx, cancel = context.WithTimeout(context.Background(), e.Config().Limits.CleanupTimeout)
 	}
 	defer cancel()

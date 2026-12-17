@@ -107,6 +107,7 @@ func newDSNOptionCanonicalNames() map[string]string {
 		"connecttimeout":           "connectTimeout",
 		"readtimeout":              "readTimeout",
 		"cleanuptimeout":           "cleanupTimeout",
+		"committimeout":            "commitTimeout",
 		"maxmessagebytes":          "maxMessageBytes",
 		"maxlobbytes":              "maxLOBBytes",
 		"fetchsize":                "fetchSize",
@@ -181,6 +182,8 @@ func applyConnectionDSNOption(cfg *Config, name, value string) error {
 		cfg.ReadTimeout, err = time.ParseDuration(value)
 	case "cleanupTimeout":
 		cfg.Limits.CleanupTimeout, err = time.ParseDuration(value)
+	case "commitTimeout":
+		cfg.Limits.CommitTimeout, err = time.ParseDuration(value)
 	case "maxMessageBytes":
 		cfg.Limits.MaxMessageBytes, err = strconv.ParseInt(value, 10, 64)
 	case "maxLOBBytes":

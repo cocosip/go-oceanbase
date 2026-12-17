@@ -16,7 +16,7 @@ func TestConfigDefaults(t *testing.T) {
 	if cfg.Addr != "127.0.0.1:2881" || cfg.CompatibilityMode != CompatibilityModeAuto || cfg.ConnectTimeout != 10*time.Second {
 		t.Fatalf("unexpected connection defaults: addr=%q mode=%v timeout=%v", cfg.Addr, cfg.CompatibilityMode, cfg.ConnectTimeout)
 	}
-	if cfg.Limits.MaxMessageBytes != 64<<20 || cfg.Limits.MaxLOBBytes != 16<<20 || cfg.Limits.FetchSize != 128 || cfg.Limits.MaxResultItems != 1024 || cfg.Limits.CleanupTimeout != time.Second {
+	if cfg.Limits.MaxMessageBytes != 64<<20 || cfg.Limits.MaxLOBBytes != 16<<20 || cfg.Limits.FetchSize != 128 || cfg.Limits.MaxResultItems != 1024 || cfg.Limits.CleanupTimeout != time.Second || cfg.Limits.CommitTimeout != 10*time.Second {
 		t.Fatalf("unexpected resource defaults: %+v", cfg.Limits)
 	}
 	if cfg.RowsAffectedMode != MatchedRows || cfg.ResetMode != ResetManaged || cfg.AllowMultiStatements || cfg.Logger != nil || cfg.TLSConfig != nil {
@@ -43,6 +43,7 @@ func TestConfigValidation(t *testing.T) {
 		{"negative fetch", Config{User: testUser, Limits: Limits{FetchSize: -1}}},
 		{"negative result limit", Config{User: testUser, Limits: Limits{MaxResultItems: -1}}},
 		{"negative cleanup", Config{User: testUser, Limits: Limits{CleanupTimeout: -1}}},
+		{"negative commit", Config{User: testUser, Limits: Limits{CommitTimeout: -1}}},
 		{"insecure TLS", Config{User: testUser, TLSConfig: &tls.Config{InsecureSkipVerify: true}}},
 		{"invalid counts", Config{User: testUser, RowsAffectedMode: 99}},
 		{"oracle changed counts", Config{User: testUser, CompatibilityMode: CompatibilityModeOracle, RowsAffectedMode: ChangedRows}},

@@ -64,6 +64,8 @@ type Limits struct {
 	FetchSize       int
 	MaxResultItems  int
 	CleanupTimeout  time.Duration
+	// CommitTimeout bounds the COMMIT exchange; zero uses 10 seconds.
+	CommitTimeout time.Duration
 }
 
 // SessionOptions describes the initial session baseline.
@@ -193,7 +195,7 @@ func Normalize(cfg Config) (Config, error) {
 	if err = cfg.normalizeRouting(); err != nil {
 		return Config{}, err
 	}
-	if cfg.Limits.MaxMessageBytes < 0 || cfg.Limits.MaxLOBBytes < 0 || cfg.Limits.FetchSize < 0 || cfg.Limits.MaxResultItems < 0 || cfg.Limits.CleanupTimeout < 0 {
+	if cfg.Limits.MaxMessageBytes < 0 || cfg.Limits.MaxLOBBytes < 0 || cfg.Limits.FetchSize < 0 || cfg.Limits.MaxResultItems < 0 || cfg.Limits.CleanupTimeout < 0 || cfg.Limits.CommitTimeout < 0 {
 		return Config{}, &ConfigError{Field: "Limits"}
 	}
 	if cfg.Limits.MaxMessageBytes == 0 {
@@ -210,6 +212,9 @@ func Normalize(cfg Config) (Config, error) {
 	}
 	if cfg.Limits.CleanupTimeout == 0 {
 		cfg.Limits.CleanupTimeout = time.Second
+	}
+	if cfg.Limits.CommitTimeout == 0 {
+		cfg.Limits.CommitTimeout = 10 * time.Second
 	}
 	return cloneConfigOptions(cfg)
 }
