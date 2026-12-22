@@ -8,7 +8,7 @@ The [live validation record](docs/live-validation.md) records passing direct MyS
 
 ## Requirements
 
-- Go **1.26 or later**.
+- Go **1.27 or later**.
 - An OceanBase endpoint in MySQL or Oracle compatibility mode, reached directly or through OBProxy.
 - The core driver builds without cgo. Optional system authentication and platform transports have additional requirements described in the [architecture](docs/go-driver-architecture-design.md).
 
@@ -114,7 +114,7 @@ These are deployment boundaries, not missing Go features. The driver reports the
 
 `BenchmarkDriver` covers 18 scenarios over one physical connection to an in-process `net.Pipe` protocol peer. It connects to no database, so **ns/op is not database latency**; timings include `database/sql`, the driver, peer response construction, protocol I/O and result assertions. The full methodology, all samples and resource checks are in the [benchmark guide](docs/go-driver-benchmarks.md).
 
-Go 1.26.0, Windows/amd64, Intel Core i5-9400 @ 2.90GHz, GOMAXPROCS=6, 100 operations × 3 samples, median:
+Historical Go 1.26.0 sample, Windows/amd64, Intel Core i5-9400 @ 2.90GHz, GOMAXPROCS=6, 100 operations × 3 samples, median:
 
 | Scenario | MySQL ns/op | Oracle ns/op |
 | --- | --- | --- |
@@ -127,10 +127,10 @@ Go 1.26.0, Windows/amd64, Intel Core i5-9400 @ 2.90GHz, GOMAXPROCS=6, 100 operat
 | lob (16 KiB BLOB) | 352,196 | 102,149 |
 | fetch (32 values) | 278,709 | 319,728 |
 
-Reproduce with:
+Reproduce the benchmark with Go 1.27 (the table above is the historical Go 1.26.0 sample):
 
 ```sh
-GOTOOLCHAIN=go1.26.0 go test . -run '^$' -bench '^BenchmarkDriver$' -benchmem -benchtime=100x -count=3
+GOTOOLCHAIN=go1.27.0 go test . -run '^$' -bench '^BenchmarkDriver$' -benchmem -benchtime=100x -count=3
 ```
 
 Performance pass/fail thresholds are intentionally not defined. Live database throughput, TLS/compression and multi-connection load are not covered by these samples.
@@ -175,12 +175,12 @@ The integration command compiles the database tests without running them. `obtes
 
 [CI](.github/workflows/ci.yml) runs on pushes to `master`, `main` and `develop`, on `v*` tag pushes, on pull requests and on manual dispatch:
 
-- Go 1.26 unit tests on Linux, Windows and macOS with `CGO_ENABLED=0`. Linux also builds all packages and examples, compiles integration tests without a database, and collects coverage.
+- Go 1.27 unit tests on Linux, Windows and macOS with `CGO_ENABLED=0`. Linux also builds all packages and examples, compiles integration tests without a database, and collects coverage.
 - Native GSSAPI and OBProxy ABI fixtures on Linux (build) and Linux/Windows (tests) under the `gssapi`, `gssapitest`, `obproxy` and `obproxytest` tags.
 - One Linux lint pass covering ordinary and integration-tagged sources, including vet through the existing linter configuration. Formatting, module files and workflow syntax are checked in the same job.
 - Protocol-peer benchmarks on pull requests, saved for comparison without a shared-runner performance threshold.
 
-Coverage artifacts are retained for 14 days; benchmark artifacts for 30 days. Superseded automatic runs are canceled, while manual CI runs are not. [CodeQL](.github/workflows/codeql.yml) scans on push/PR, weekly and on manual dispatch; [Dependabot](.github/dependabot.yml) checks Go modules and Actions weekly. Dependency updates must retain the Go 1.26 minimum.
+Coverage artifacts are retained for 14 days; benchmark artifacts for 30 days. Superseded automatic runs are canceled, while manual CI runs are not. [CodeQL](.github/workflows/codeql.yml) scans on push/PR, weekly and on manual dispatch; [Dependabot](.github/dependabot.yml) checks Go modules and Actions weekly. Dependency updates must retain the Go 1.27 minimum.
 
 On a `v*` tag push, CI calls the reusable [release workflow](.github/workflows/release.yml) only after all platform tests and lint succeed. Publishing generates release notes and creates a source release without rerunning builds or tests. CodeQL remains an independent workflow and is not a release dependency.
 

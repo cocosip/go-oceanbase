@@ -11,15 +11,15 @@ Confirmed requirements:
 1. Target OceanBase with unified support for Oracle and MySQL compatibility modes.
 2. Account for OceanBase's documented capabilities (types, protocols, limits, error shapes) in the Go architecture, explaining the implementation approach and verification conditions for every capability. The Java Connector/J implementation is read only as protocol/behavior evidence; its classes, option names and JDBC surfaces are not Go contracts.
 3. Follow Go conventions, keep ordinary application APIs simple, and avoid reproducing the JDBC class hierarchy.
-4. The minimum Go version is **1.26**; this design does not depend on interfaces introduced in Go 1.27.
+4. The minimum Go version is **1.27**; this design does not depend on interfaces introduced after Go 1.27.
 5. Use the caller-provided `*slog.Logger`; do not use the global default logger.
 6. Keep design documents in this repository's `docs` directory.
 
 Reference baseline:
 
 - Java source (protocol/error-shape evidence only, not an API or option target): [oceanbase/obconnector-j](https://github.com/oceanbase/obconnector-j), version `2.4.14`, commit `6adc311ba5db8b2f19f98f3e6e4734667fdfdda1`.
-- Standard library source reference: Go `1.27.2`. The `database/sql` and `database/sql/driver` interface contracts have been reviewed; the selected interfaces already exist in Go 1.26. Compilation and testing must use a genuine Go 1.26 toolchain.
-- Historical Go API lists have also been checked: `RowsNextResultSet` dates from Go 1.8, `sql.Out` / `NamedValueChecker` from Go 1.9, and `slog` / `context.AfterFunc` from Go 1.21. None of these core mechanisms requires Go 1.26 or 1.27.
+- Standard library source reference: Go `1.27.2`. The `database/sql` and `database/sql/driver` interface contracts have been reviewed; the selected interfaces already exist in Go 1.27. Compilation and testing must use a genuine Go 1.27 toolchain.
+- Historical Go API lists have also been checked: `RowsNextResultSet` dates from Go 1.8, `sql.Out` / `NamedValueChecker` from Go 1.9, and `slog` / `context.AfterFunc` from Go 1.21. None of these core mechanisms requires Go 1.27.
 - The API names, package layout, default policies, and resource limits below are proposals in this design, not published compatibility commitments.
 
 “Complete functionality” means adapting observable capabilities: ordinary execution, both preparation strategies, named binding, procedures/functions, OUT/INOUT, RETURNING, batching, cursors and updatable results, large objects, complex types, metadata, local and XA transactions, address discovery, failover, secure authentication, OB20, tracing, and diagnostics. Java OSGi, JMX, legacy JDBC class names, and Java object serialization should map to corresponding Go mechanisms rather than become APIs that Go users must learn.
@@ -38,7 +38,7 @@ Use **the standard `database/sql` entry point + the public `oceanbase` facade an
 | Compatibility mode | Identify it from the authentication response; configured mode is only an expected-mode constraint |
 | Extensions | Use standard interfaces wherever they can express the capability; otherwise expose small functions or concrete types |
 | Extended types | Use `NamedValueChecker` for input; use `Scanner` and standard values for ordinary reads |
-| Go 1.26 compatibility | No dependency on `RowsColumnScanner` or `sql.ConvertAssign`; no standard library internal symbols or `go:linkname` |
+| Go 1.27 compatibility | Intentionally no dependency on `RowsColumnScanner` or `sql.ConvertAssign`; no standard library internal symbols or `go:linkname` |
 | Logging | Each Connector holds the caller's logger; nil disables logging |
 | Retries | New connections may try another candidate address; never automatically replay a business operation that has been sent |
 | Implementation | Prefer pure Go and the standard library; use narrowly scoped dependencies where character sets or platform authentication require them |
@@ -286,7 +286,7 @@ Local TestDSNJava* covers alias/implicit-entry rejection, ParseDSN/sql.Open conf
 | rows | Five `RowsColumnType*` interfaces | Support `Rows.ColumnTypes()`; unknown attributes return `ok=false` |
 | result | `driver.Result` | Check int64 overflow; LastInsertId errors without reliable generated IDs |
 
-Go 1.26 provides neither `RowsColumnScanner` nor `sql.ConvertAssign`; ordinary `Rows.Next` does not return custom structs. Future Go 1.27 scanning improvements are internal optimizations only and must not change public value semantics.[E03][E05]
+Go 1.27 provides `RowsColumnScanner` and `sql.ConvertAssign`, but the driver does not depend on them; ordinary `Rows.Next` does not return custom structs. Go 1.27 scanning improvements are internal optimizations only and must not change public value semantics.[E03][E05]
 
 ## 8. Mode, Version, Capabilities, and Session State
 
@@ -364,7 +364,7 @@ Nil/typed-nil connections without errors are rejected before TLS/reads/credentia
 
 | Java option | Go equivalent and default differences |
 | --- | --- |
-| tcpNoDelay | `(*net.TCPConn).SetNoDelay(bool)`; built-in Go 1.26 TCP defaults to true, matching Java |
+| tcpNoDelay | `(*net.TCPConn).SetNoDelay(bool)`; built-in Go 1.27 TCP defaults to true, matching Java |
 | tcpAbortiveClose | Explicit `SetLinger(0)` enables it; `SetLinger(-1)` keeps normal background sending/closing. Default does not force RST, matching Java false |
 | localSocketAddress | `net.Dialer.LocalAddr = &net.TCPAddr{IP: localIP}`; port 0 is system-assigned. TCP source interface binding, not a Unix socket address |
 | tcpKeepAlive | `net.Dialer.KeepAliveConfig`; disable with KeepAlive=-1 and KeepAliveConfig.Enable=false. Go attempts default enabling with 15-second idle/interval and count 9; Java defaults true without specifying identical probes here |
@@ -377,7 +377,7 @@ The complete [compilable example](../tcp_example_test.go) uses LocalAddr/KeepAli
 
 Policies are programmatic only; all seven Java DSN names stay explicitly rejected. TCP-specific examples return ErrUnsupported for unix/pipe without fallback; IPC remains separate. TestTCPDialContext* uses native local TCP peers to check source addresses, selected endpoints, single factory calls, handshake/initialization/Ping/QUIT, plaintext rejection, cancellation, and abortive close. ExampleConfig_tcpOptions is offline. Real remote interfaces, OS buffering/probes, and databases remain unverified.
 
-Pinned Java evidence: DefaultOptions tcpNoDelay/tcpAbortiveClose/localSocketAddress (L100–L116), tcpKeepAlive/tcpRcvBuf/tcpSndBuf/socketFactory (L225–L249), and AbstractConnectProtocol.createSocket (L249–L285). Go defaults follow Go 1.26 net.Dialer/newTCPConn. Matching Go APIs do not establish real-network acceptance.
+Pinned Java evidence: DefaultOptions tcpNoDelay/tcpAbortiveClose/localSocketAddress (L100–L116), tcpKeepAlive/tcpRcvBuf/tcpSndBuf/socketFactory (L225–L249), and AbstractConnectProtocol.createSocket (L249–L285). Go defaults follow Go 1.27 net.Dialer/newTCPConn. Matching Go APIs do not establish real-network acceptance.
 
 ### 9.0.3 D32 Go SOCKS5 Proxy Support
 
@@ -389,7 +389,7 @@ Proxy credentials use separate `proxy.Auth`, unrelated to OceanBase Credentials/
 
 ConnectTimeout/AttemptTimeout and contexts cover proxy TCP/SOCKS and later database handshake/initialization; dialers close tunnels on cancellation/failure. Socket deadlines can precede context timers, returning context.DeadlineExceeded or net.Error.Timeout; custom dialers need not normalize all errors. Successful connections do not inherit establishment-context lifetimes; later commands use separate context/ReadTimeout. Only TCP targets are supported, without IPC proxy exemptions. Java `connectProxy` is a separate initialization policy, not SOCKS/HTTP CONNECT; its explicit counterpart in §9.0.4 is not automatically enabled.
 
-Go 1.26 examples/local tests use x/net, with x/sys and x/text module dependencies; upgrades require full-package/cross-platform regression. Production packages do not import x/net, preserving APIs/dependency directions. TestSOCKS* covers both modes/three streams, remote DNS, authentication, zero database credentials before proxy success, routing switches, cancellation/closure, positive/negative TLS, and target identity. Real proxy deployment, DNS/permissions, throughput, and database integration remain unaccepted.
+Go 1.27 examples/local tests use x/net, with x/sys and x/text module dependencies; upgrades require full-package/cross-platform regression. Production packages do not import x/net, preserving APIs/dependency directions. TestSOCKS* covers both modes/three streams, remote DNS, authentication, zero database credentials before proxy success, routing switches, cancellation/closure, positive/negative TLS, and target identity. Real proxy deployment, DNS/permissions, throughput, and database integration remain unaccepted.
 
 ### 9.0.4 D32 Explicit Version-Probe Suppression
 
@@ -880,7 +880,7 @@ Layouts have been checked against pinned Java and synthetic peers; live server/O
 
 ### 13.2 REF CURSOR and Connection-Bound Output
 
-Go 1.26 drivers cannot construct `*sql.Rows` for `sql.Out.Dest`. Ordinary procedure results, summaries, and one/multiple output cursors share Execute (§11.4):
+Go 1.27 drivers cannot construct `*sql.Rows` for `sql.Out.Dest`. Ordinary procedure results, summaries, and one/multiple output cursors share Execute (§11.4):
 
 ```go
 type CursorOut struct {
@@ -1034,13 +1034,13 @@ _, err := tx.ExecContext(ctx, "INSERT INTO files(id, content) VALUES (?, ?)", id
 
 Evidence: pinned Java [binary streams](https://github.com/oceanbase/obconnector-j/blob/6adc311ba5db8b2f19f98f3e6e4734667fdfdda1/src/main/java/com/oceanbase/jdbc/internal/com/send/parameters/OBStreamParameter.java), [character streams](https://github.com/oceanbase/obconnector-j/blob/6adc311ba5db8b2f19f98f3e6e4734667fdfdda1/src/main/java/com/oceanbase/jdbc/internal/com/send/parameters/OBReaderParameter.java), [MySQL long data](https://github.com/oceanbase/obconnector-j/blob/6adc311ba5db8b2f19f98f3e6e4734667fdfdda1/src/main/java/com/oceanbase/jdbc/internal/com/send/parameters/StreamParameter.java), and [native execution](https://github.com/oceanbase/obconnector-j/blob/6adc311ba5db8b2f19f98f3e6e4734667fdfdda1/src/main/java/com/oceanbase/jdbc/internal/protocol/AbstractQueryProtocol.java). Bounded chunks expose no Java chunk-size switches and never materialize whole streams. Actual limits, empty storage semantics, LOB conversion, and proxy behavior await four-target integration.
 
-## 14. Go 1.26 Design for LOBs and Complex Types
+## 14. Go 1.27 Design for LOBs and Complex Types
 
 ### 14.1 Separate Ordinary Values from Connection Handles
 
 Ordinary BLOB/CLOB queries return contents. Oracle out-row LOB queries use server cursors/complete fetch boundaries, then read on the original session under automatic materialization limits. If text streaming cannot safely insert LOB commands, use bounded full-response buffering or cursor paths.
 
-Use explicit Blob/Clob extensions for huge objects, random access, streaming upload/download, empty LOBs, or locator modification. Go 1.26 need not place connection-identified objects into Scanner.
+Use explicit Blob/Clob extensions for huge objects, random access, streaming upload/download, empty LOBs, or locator modification. Go 1.27 need not place connection-identified objects into Scanner.
 
 ```go
 // Session describes existing standard-library fixed-session calls; it creates no new Session object.
@@ -1573,7 +1573,7 @@ Twelve Java TLS options map through existing `Config.TLSConfig`/`crypto/tls`/`cr
 | serverSslCert / trustStore / trustStoreType | Applications construct RootCAs with x509.NewCertPool/AppendCertsFromPEM/AddCert; nil uses Go/OS trust. Custom pools replace roots; append via SystemCertPool with error checking. DER uses ParseCertificate. No classpath/JVM properties/Java-store interpretation |
 | keyStore / keyStoreType | Applications load PEM chain/private keys with tls.LoadX509KeyPair/X509KeyPair into Certificates or GetClientCertificate. Leaf first; hardware keys may implement crypto.Signer under application responsibility |
 | trustStorePassword / keyStorePassword / keyPassword | Applications/deployment unlock/convert stores; drivers receive loaded pools/certificates/signers, not passwords. Standard Go loaders do not directly decode JKS/PKCS12/encrypted PEM keys. Ignoring passwords/using empty certificates after failures is not equivalent support |
-| enabledSslProtocolSuites | MinVersion/MaxVersion define continuous ranges; Go 1.26 defaults TLS 1.2 minimum/current TLS 1.3 maximum, with explicit minimum recommended. Unconfigured Java follows JSSE, not old comments. VerifyConnection can reject discrete-version omissions without disabling standard checks |
+| enabledSslProtocolSuites | MinVersion/MaxVersion define continuous ranges; Go 1.27 defaults TLS 1.2 minimum/current TLS 1.3 maximum, with explicit minimum recommended. Unconfigured Java follows JSSE, not old comments. VerifyConnection can reject discrete-version omissions without disabling standard checks |
 | enabledSslCipherSuites | CipherSuites controls TLS 1.0–1.2 only; Go ignores order, TLS 1.3 ignores field. VerifyConnection may reject actual suites but cannot change TLS 1.3 ClientHello lists. No shared TLS 1.2-or-earlier suites/versions fails handshake. Unknown IDs add no support |
 | tlsSocketType | Default pinned Java provider maps to crypto/tls. Callbacks provide additional verification/client-certificate selection, not class/SPI loading, DialContext verification claims, or whole-engine replacement |
 
@@ -1702,7 +1702,7 @@ This table is a delivery checklist. Work may proceed in phases, but later implem
 | M13 Pooling | sql.DB pool; reset/Validator reuse contracts; DB.Stats instead of custom JMX | Pool stress/cancellation/sql.Stmt reuse after reset |
 | M14 XA | XID/explicit functions, DBMS_XA/native commands/recovery | 2PC/join/resume/process-network failures |
 | M15 Logging/packet diagnostics/OB20/FLT | Injected slog, bounded callbacks, OB20/checksums/request tracing | Nil silence/isolation/trace leakage/checksums |
-| M16 Build/SPI/platform/performance | Go modules/interfaces/build tags/test/fuzz/bench | Go 1.26/target-platform CI |
+| M16 Build/SPI/platform/performance | Go modules/interfaces/build tags/test/fuzz/bench | Go 1.27/target-platform CI |
 | LOCAL INFILE | Explicit Reader/callback, request authorization/size limits | Arbitrary-file rejection/interruption/cleanup |
 | JDBC scroll/updatable/legacy APIs | Cursor/parameterized DML, capabilities without copied JDBC names | Real support/semantics/concurrent-change tests |
 | OSGi/JMX/Java serialization/compatibility classes | Go modules/interfaces, DB.Stats/diagnostics; caller-explicit serialization | Observable Go capabilities without Java runtime dependencies |
@@ -1721,12 +1721,12 @@ Routine CI was simplified on 2026-10-26 to three-platform unit tests, Linux buil
 4. **Direct/OBProxy**: negotiation, tracing, usernames, session behavior, routing, failures.
 5. **Fault injection**: pre-send disconnect, partial writes, lost responses/COMMIT responses, cancellation-completion races, LOB interruption, XA recovery.
 6. **Resources/concurrency**: early Rows closure, leaks, pool reuse, reset generations, credential refresh, logger isolation, shared addresses.
-7. **Toolchains/platforms**: Go 1.26, Linux/Windows, supported socket/auth adapters, critical parsing/boundaries on 386.
+7. **Toolchains/platforms**: Go 1.27, Linux/Windows, supported socket/auth adapters, critical parsing/boundaries on 386.
 8. **Performance**: CRUD, prepare caches, batching, streaming LOB, fetch. Verify correctness before throughput. Local protocol benchmarks cover both-mode basics, timing/allocations including peers/assertions. Offline resources cover rebuilt sessions and continuous same-session mixed execution, directly checking ownership/cache boundaries/pools/physical closure, recording post-GC heap/goroutines; see [Local Benchmarks](go-driver-benchmarks.md). Real performance, OS handles, full concurrency/fault combinations, and production long-duration resource trends await verification.
 
 Type matrices cross mode, text/binary, NULL/empty, max/min/overflow, encoding, timezone, precision at minimum. Mock-only complex/locator tests cannot claim server compatibility.
 
-CI installs actual Go 1.26.x for Linux/Windows amd64 test/vet/dependencies, checks import edges/protocol fuzz/386, requires explicit integration, and adds supported-platform concurrent resources. The driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. CI continuously verifies `CGO_ENABLED=0`; run races manually in cgo environments. Do not replace required checks with implementer-selected successful subsets.
+CI installs actual Go 1.27.x for Linux/Windows amd64 test/vet/dependencies, checks import edges/protocol fuzz/386, requires explicit integration, and adds supported-platform concurrent resources. The driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. CI continuously verifies `CGO_ENABLED=0`; run races manually in cgo environments. Do not replace required checks with implementer-selected successful subsets.
 
 ### 20.2 Acceptance Scenarios for These Contracts
 
@@ -1793,7 +1793,7 @@ Detailed Java references:
 - [J16: Plain-password SSL requirements/handshake gates][J16]
 - [J17: Explicit Oracle RETURNING PrepareExecute requirement][J17]
 
-Go contracts, pinned to Go 1.27.2 source while restricting design to APIs already in Go 1.26. The `E` prefix marks evidence tags; it does not collide with the `G01`–`G14` client-gap IDs in the [completeness matrix](go-driver-completeness.md).
+Go contracts, pinned to Go 1.27.2 source while restricting design to APIs already in Go 1.27. The `E` prefix marks evidence tags; it does not collide with the `G01`–`G14` client-gap IDs in the [completeness matrix](go-driver-completeness.md).
 
 - [E01: ErrBadConn duplicate-execution constraints][E01]
 - [E02: database/sql ErrBadConn retries][E02]

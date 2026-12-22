@@ -1,6 +1,6 @@
 # Go driver local performance benchmarks
 
-The current minimum Go version is 1.26. Historical samples below retain the Go 1.25/1.26 versions and raw metrics recorded at collection time; Go 1.25 is no longer supported. Reproduction commands use Go 1.26.
+The current minimum Go version is 1.27. Historical samples below retain the Go 1.25/1.26 versions and raw metrics recorded at collection time; Go 1.25 and 1.26 are no longer supported. Reproduction commands use Go 1.27.
 
 ## 1. Scope and interpretation
 
@@ -30,11 +30,11 @@ The LOB backends differ between modes, so their difference does not establish re
 ## 3. Reproduction and correctness checks
 
 ```sh
-GOTOOLCHAIN=go1.26.0 go test . -run '^TestDriverBenchmarkFixtures$' -count=30
-GOTOOLCHAIN=go1.26.0 go test . -run '^$' -bench '^BenchmarkDriver$' -benchmem -benchtime=100x -count=3
+GOTOOLCHAIN=go1.27.0 go test . -run '^TestDriverBenchmarkFixtures$' -count=30
+GOTOOLCHAIN=go1.27.0 go test . -run '^$' -bench '^BenchmarkDriver$' -benchmem -benchtime=100x -count=3
 ```
 
-These commands use POSIX shell syntax. In PowerShell, set `$env:GOTOOLCHAIN='go1.26.0'` first, then run the corresponding go commands. No DSN, credentials or database is required. Ordinary `go test ./...` runs warmup and two operations per fixture as well, so CI checks return values and cleanup by default. Ordinary pushes do not collect performance results; PR CI runs a separate benchmark job and saves artifacts.
+These commands use POSIX shell syntax. In PowerShell, set `$env:GOTOOLCHAIN='go1.27.0'` first, then run the corresponding go commands. No DSN, credentials or database is required. Ordinary `go test ./...` runs warmup and two operations per fixture as well, so CI checks return values and cleanup by default. Ordinary pushes do not collect performance results; PR CI runs a separate benchmark job and saves artifacts.
 
 Each fixture has a two-minute total budget starting at connection setup. The peer remains alive through DB.Close; transport closure and waiting for its goroutine follow, with context cancellation last. Because testing.TB.Context is canceled before Cleanup, fixtures use WithoutCancel and impose their own budget. Long benchtime settings must fit this budget. See §6 for separate resource checks; extending this short single-connection benchmark does not establish acceptance.
 
@@ -103,7 +103,7 @@ Live CRUD, caching, native batch optimization, streaming LOB/cursor performance 
 `TestDriverResourceStability` reuses the 18 scenarios, repeatedly creating, using and closing sessions over eight fixed rounds. Each scenario in each round warms up once, then executes N operations; N defaults to 2 in ordinary tests and CI. Set `OB_TEST_STABILITY_ITERATIONS` to N in 1–10000 to increase load without changing the sample/test-tree size or accessing DSNs/databases. Each scenario retains an independent two-minute budget; give the whole command a sufficient timeout.
 
 ```sh
-OB_TEST_STABILITY_ITERATIONS=4096 GOTOOLCHAIN=go1.26.0 go test . -run '^TestDriverResourceStability$' -count=1 -v -timeout 10m
+OB_TEST_STABILITY_ITERATIONS=4096 GOTOOLCHAIN=go1.27.0 go test . -run '^TestDriverResourceStability$' -count=1 -v -timeout 10m
 ```
 
 In PowerShell, set `$env:OB_TEST_STABILITY_ITERATIONS='4096'` and `$env:GOTOOLCHAIN` before the go command. Extended stability checks run locally, outside routine CI, without integration or database secrets.
@@ -194,7 +194,7 @@ Each round directly checks the original physical session's transaction, response
 The default is eight rounds per combination in ordinary tests/automatic CI. OB_TEST_STABILITY_ITERATIONS sets the total rounds per combination (1–10000), unlike §6's iterations per scenario per sampling round; 4096 means 24576 mixed cycles total. Each combination has a two-minute budget. Reduce iterations if load or a slow machine exceeds it; timeout is not performance acceptance.
 
 ```sh
-OB_TEST_STABILITY_ITERATIONS=4096 GOTOOLCHAIN=go1.26.0 go test . -run '^TestDriverSessionStability$' -count=1 -v -timeout 10m
+OB_TEST_STABILITY_ITERATIONS=4096 GOTOOLCHAIN=go1.27.0 go test . -run '^TestDriverSessionStability$' -count=1 -v -timeout 10m
 ```
 
 See §6 for PowerShell environment syntax. For extended local checks, run §6/§7 with 4096 iterations, then §8 with 1024 rounds per connection, without database secrets. Each combination creates only a fixed test tree and at most nine post-GC samples, recording cycles/iterations, elapsed_ms, HeapAlloc, HeapObjects, NumGoroutine and dials. Sample 0 already has an idle physical connection and a peer waiting for commands; it is not directly comparable with §6's unloaded, closed-session baseline.
@@ -233,7 +233,7 @@ Each round locks and inspects the original physical connections for transaction/
 The default is eight rounds per connection, 24 per combination. OB_TEST_STABILITY_ITERATIONS selects rounds per connection (1–10000). Runs split into at most eight segments, retaining at most nine post-GC process samples for completed per-connection rounds, connection count, elapsed time, heap/objects, goroutines and dials. Worker goroutines have exited at sampling time, while all three leases remain pinned. Each combination has a two-minute budget; extended local runs use 1024 rounds per connection rather than applying the single-connection 4096 budget to triple load.
 
 ```sh
-OB_TEST_STABILITY_ITERATIONS=1024 GOTOOLCHAIN=go1.26.0 go test . -run '^TestDriverConcurrentSessionStability$' -count=1 -v -timeout 5m
+OB_TEST_STABILITY_ITERATIONS=1024 GOTOOLCHAIN=go1.27.0 go test . -run '^TestDriverConcurrentSessionStability$' -count=1 -v -timeout 5m
 ```
 
 This provides local protocol-peer evidence of three-connection concurrency and return to the pool. It does not replace real databases, successful race detection, other target platforms, arbitrary connection counts or advanced-resource/fault combinations, and does not increase the 18-scenario benchmark count. Process samples are finite observations without arbitrary heap thresholds and do not establish absence of leaks.
