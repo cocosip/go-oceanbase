@@ -4,6 +4,41 @@ Notable changes to `github.com/cocosip/go-oceanbase`. Releases are git tags on
 the module root, so a consumer pins one with `go get
 github.com/cocosip/go-oceanbase@<version>`.
 
+## v0.5.0 — 2026-12-22
+
+### Changed
+
+- **Breaking: Go 1.27 minimum.** The module now requires Go 1.27.0. Package
+  documentation, README, architecture, usage, benchmark, acceptance-tool,
+  compatibility and completeness documents now state the Go 1.27 baseline;
+  historical benchmark samples retain their original Go 1.25/1.26 labels.
+
+### Build
+
+- Updated GitHub Actions unit, lint, benchmark and CodeQL workflows to install
+  Go 1.27.x.
+- Rechecked dependencies with `go get -t -u`; direct dependencies are already
+  at their latest versions, and `go mod tidy` leaves `go.sum` clean.
+
+### Documentation
+
+- Added `CHANGELOG.md` covering releases v0.1.0 through v0.4.2, linked it from
+  the README, and removed stale dependency pins from the architecture design.
+
+### Verification boundaries
+
+- Unverified deployment combinations (not missing Go features): mTLS client
+  certificates and certificate rotation, required compression (the target does
+  not advertise `CLIENT_COMPRESS`), OBProxy/multi-node/OCP, plugins/KDC,
+  Oracle proxy re-authentication on 4.4.2.2 (rejected explicitly), and Linux
+  client transports (Unix socket/shared memory/OBProxy VC/system GSSAPI).
+  Basic TLS, including CA/hostname verification, is live-validated.
+- Server-rejected shapes on the designated OceanBase 4.4.2.2 target (category
+  B, including MySQL XA SUSPEND/JOIN 1398 and Oracle NCLOB 902) are reported as
+  explicit boundaries in the compatibility matrix, not missing driver
+  features. See `docs/go-driver-completeness.md` and
+  `docs/go-driver-compatibility-matrix.md`.
+
 ## v0.4.2 — 2026-12-17
 
 ### Fixed
