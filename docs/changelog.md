@@ -22,7 +22,7 @@ github.com/cocosip/go-oceanbase@<version>`.
 
 ### Documentation
 
-- Added `CHANGELOG.md` covering releases v0.1.0 through v0.4.2, linked it from
+- Added `docs/changelog.md` covering releases v0.1.0 through v0.4.2, linked it from
   the README, and removed stale dependency pins from the architecture design.
 
 ### Verification boundaries

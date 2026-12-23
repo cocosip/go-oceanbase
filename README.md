@@ -4,7 +4,7 @@ A Go `database/sql` driver for OceanBase in MySQL and Oracle compatibility modes
 
 **Status: release candidate.** Direct-target acceptance is complete for OceanBase 4.4.2.2 in both compatibility modes. On 2026-12-15 a TLS-enabled direct 4.4.2.2 endpoint reached **114 pass / 0 fail / 3 skip / 27 not applicable** with the 72-scenario acceptance tool over TLS, and both-mode `ChangeUser` passed with second identities. Compression, OBProxy/multi-node, plugin/KDC, mTLS/certificate rotation and Linux-client combinations require deployments the current endpoint cannot provide and are recorded as unverified boundaries, not client gaps. See the [release-readiness assessment](docs/go-driver-completeness.md#release-readiness-assessment) and the [compatibility matrix](docs/go-driver-compatibility-matrix.md).
 
-The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. See [CHANGELOG.md](CHANGELOG.md) for release history. Licensed under [MIT](LICENSE).
+The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. See [docs/changelog.md](docs/changelog.md) for release history. Licensed under [MIT](LICENSE).
 
 ## Requirements
 
@@ -147,7 +147,7 @@ Performance pass/fail thresholds are intentionally not defined. Live database th
 | [Benchmarks](docs/go-driver-benchmarks.md) | Local protocol-peer scenarios, commands, samples and limitations |
 | [Live validation record](docs/live-validation.md) | Merged live-database evidence, current baseline and dated results |
 | [Acceptance tool](docs/go-driver-test-tool.md) | Configure and run the standalone `obtest` database suite |
-| [Changelog](CHANGELOG.md) | Release history and notable changes |
+| [Changelog](docs/changelog.md) | Release history and notable changes |
 
 ## Examples and database acceptance
 
