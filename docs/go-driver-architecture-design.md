@@ -1713,7 +1713,7 @@ Maintain a separate per-option mapping identifying Go configuration, standard al
 
 ### 20.1 Verification Layers
 
-Routine CI was simplified on 2026-10-26 to three-platform unit tests, Linux build/integration compilation/lint, and PR benchmarks; see [README](../README.md#github-actions). Dedicated fuzz, native ABI, 386, extended stability and live integration runs remain separate acceptance work. Earlier references to dedicated CI jobs describe the development setup, not the current workflow or completed acceptance.
+Routine CI was unified on 2026-12-23 across the database drivers to one workflow template: Linux amd64 unit tests with a coverage floor and integration compilation, Linux amd64/arm64, Windows and macOS platform jobs, a Linux `-race` job, five-target CGO-disabled cross-builds, lint, and PR benchmarks; see [README](../README.md#github-actions). Dedicated fuzz, 386, extended stability and live database acceptance runs remain separate work. Earlier references to dedicated CI jobs describe the development setup, not the current workflow or completed acceptance.
 
 1. **Standard-library contracts**: interface assertions, conversion, NumInput, NextResultSet, ErrBadConn, Validator, SessionResetter.
 2. **Protocol tests/fuzz**: packet boundaries, compression, OB20, truncation/oversize/unknown fields, NULL bitmaps, types/nesting.
@@ -1726,7 +1726,7 @@ Routine CI was simplified on 2026-10-26 to three-platform unit tests, Linux buil
 
 Type matrices cross mode, text/binary, NULL/empty, max/min/overflow, encoding, timezone, precision at minimum. Mock-only complex/locator tests cannot claim server compatibility.
 
-CI installs actual Go 1.27.x for Linux/Windows amd64 test/vet/dependencies, checks import edges/protocol fuzz/386, requires explicit integration, and adds supported-platform concurrent resources. The driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. CI continuously verifies `CGO_ENABLED=0`; run races manually in cgo environments. Do not replace required checks with implementer-selected successful subsets.
+CI installs actual Go 1.27.x for Linux (amd64/arm64), Windows and macOS test/vet/dependencies, requires explicit integration, and adds supported-platform concurrent resources. The driver is pure Go without `C` imports, while `-race` requires cgo by toolchain design. Release cross-builds run with `CGO_ENABLED=0`; the dedicated Linux `-race` job runs with `CGO_ENABLED=1`. Do not replace required checks with implementer-selected successful subsets.
 
 ### 20.2 Acceptance Scenarios for These Contracts
 
