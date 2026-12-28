@@ -4,7 +4,7 @@ The current minimum Go version is 1.27. Historical samples below retain the Go 1
 
 ## 1. Scope and interpretation
 
-`BenchmarkDriver` runs both OceanBase compatibility modes over one physical connection to an in-process `net.Pipe` protocol peer. It includes 18 scenarios: the original 16 plus MySQL batch rewriting and Oracle native array binding. See [driver_benchmark_test.go](../driver_benchmark_test.go). It connects to no database, executes no real SQL and excludes network round trips and server execution, storage and lock overhead.
+`BenchmarkDriver` runs both OceanBase compatibility modes over one physical connection to an in-process `net.Pipe` protocol peer. It includes 18 scenarios: the original 16 plus MySQL batch rewriting and OceanBase Oracle-mode array binding. See [driver_benchmark_test.go](../driver_benchmark_test.go). It connects to no database, executes no real SQL and excludes network round trips and server execution, storage and lock overhead.
 
 Timing and allocation statistics include database/sql, the driver, peer response construction, protocol I/O, scheduling and result assertions. B/op and allocs/op are therefore **not driver-only allocations**, and ns/op is not database latency. The current fixtures use standard packet framing and one connection; they do not cover TLS, compression, OB20, multi-connection concurrency or real proxy performance. Short samples support later comparison using the same fixtures; they define no performance pass threshold and do not establish relative toolchain performance.
 

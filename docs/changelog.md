@@ -30,7 +30,7 @@ github.com/cocosip/go-oceanbase@<version>`.
 - Unverified deployment combinations (not missing Go features): mTLS client
   certificates and certificate rotation, required compression (the target does
   not advertise `CLIENT_COMPRESS`), OBProxy/multi-node/OCP, plugins/KDC,
-  Oracle proxy re-authentication on 4.4.2.2 (rejected explicitly), and Linux
+  Oracle-mode proxy re-authentication on 4.4.2.2 (rejected explicitly), and Linux
   client transports (Unix socket/shared memory/OBProxy VC/system GSSAPI).
   Basic TLS, including CA/hostname verification, is live-validated.
 - Server-rejected shapes on the designated OceanBase 4.4.2.2 target (category

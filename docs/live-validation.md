@@ -1,5 +1,7 @@
 # Live database validation record
 
+**Protocol model:** Oracle mode here means OceanBase's Oracle compatibility mode, not Oracle protocol; both compatibility modes use OceanBase's own wire protocol (MySQL-compatible base plus OceanBase extensions).
+
 This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-12-15). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
 
 ## Current baseline (2026-12-15, TLS-enabled direct target)
@@ -95,7 +97,7 @@ Final standalone selection: 35 pass / 1 fail / 4 skip / 5 not applicable. The re
 
 Release decision: no reviewed release-blocking code gap within the documented scope; no tag/package was published.
 
-Changes: Oracle sensitive cursors now refresh by ROWID (opening snapshot semantics, positional ordering and hidden column preserved); LOCAL import transaction safety shared by both modes; MIT license; four-session concurrent transaction test; correct learned OBJECT/collection examples.
+Changes: OceanBase Oracle-mode sensitive cursors now refresh by ROWID (opening snapshot semantics, positional ordering and hidden column preserved); LOCAL import transaction safety shared by both modes; MIT license; four-session concurrent transaction test; correct learned OBJECT/collection examples.
 
 Live evidence: `obtest` MySQL 35/0/2/8 and Oracle 38/0/2/5; integration events MySQL 212/0/6 and Oracle 200/0/9; a four-session workload completed 24,000 transactions per mode with pool open=4/in-use=0; race and minimum-Go/no-cgo suites passed.
 
