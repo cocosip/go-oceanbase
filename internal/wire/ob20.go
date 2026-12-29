@@ -16,6 +16,9 @@ type OB20Options struct {
 // EnableOB20 selects uncompressed OB20 envelopes after authentication.
 func (p *PacketIO) EnableOB20(options OB20Options) error { return p.enableFrames(&options) }
 
+// OB20Enabled reports the actual framing after capability negotiation.
+func (p *PacketIO) OB20Enabled() bool { return p.frames != nil && p.frames.ob != nil }
+
 func (f *frameIO) readOB20() error {
 	var h [31]byte
 	if err := f.readFull(h[:]); err != nil {

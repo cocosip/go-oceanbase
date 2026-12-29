@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"strings"
 	"sync/atomic"
 
 	"github.com/cocosip/go-oceanbase/config"
@@ -70,7 +71,8 @@ func UploadLongData(ctx context.Context, op *session.Operation, id uint32, value
 		if !g.source.Claim() {
 			return dberrors.ErrLongData
 		}
-		plan := streaminput.NewUploadPlan(ctx, *g.source, p.Mode, cfg.Session.Charset, cfg.Limits.MaxLOBBytes, cfg.Limits.MaxMessageBytes)
+		limit := uploadMessageLimit(&cfg, &p, g.source.Text)
+		plan := streaminput.NewUploadPlan(ctx, *g.source, p.Mode, cfg.Session.Charset, cfg.Limits.MaxLOBBytes, limit)
 		for {
 			piece, e := plan.Next()
 			if e != nil {
@@ -87,6 +89,25 @@ func UploadLongData(ctx context.Context, op *session.Operation, id uint32, value
 		}
 	}
 	return nil
+}
+
+func uploadMessageLimit(cfg *config.Config, p *session.Negotiated, text bool) int64 {
+	limit := cfg.Limits.MaxMessageBytes
+	// ODP 4.4.1.0 drops large OB20 long-data commands or returns a mismatched
+	// request ID. Limit only explicit user@tenant#cluster routes. Leave room
+	// below 8 KiB for framing and trace data without changing other commands.
+	_, route, _ := strings.Cut(p.User, "@")
+	tenant, cluster, _ := strings.Cut(route, "#")
+	if tenant == "" || cluster == "" || !p.Packets.OB20Enabled() {
+		return limit
+	}
+	const budget = 7680
+	if text && p.Mode == config.CompatibilityModeMySQL && !strings.EqualFold(cfg.Session.Charset, "utf8mb4") {
+		// Conversion can expand UTF-8 input. Oracle already reserves half
+		// of each message for expansion in streaminput.ChunkSize.
+		return min(limit, budget/2)
+	}
+	return min(limit, budget)
 }
 
 func sendLongPiece(ctx context.Context, op *session.Operation, id uint32, index uint16, piece streaminput.Piece) error {

@@ -81,6 +81,8 @@ To cover both modes and OBProxy in one run, configure each available endpoint se
 
 Every listed target is required; missing DSNs fail before any connection. Remove unavailable endpoints rather than treating them as covered. Additional targets can represent compression, OB20, transports or authentication using corresponding DSNs; TLS targets additionally use the `tls` object. The tool does not provision domains, certificates or platform services.
 
+On the tested ODP 4.4.1.0 listener, use `ob20=off` for the full 72 cases. Run `ob20=required` separately and report local import as a deployment restriction. See [ODP guidance](go-driver-usage.md#odp-4410).
+
 TLS is configured through the `tls` object, not through DSN options:
 
 ```json
@@ -165,7 +167,7 @@ Each scenario uses an independent pool and random uppercase OBT_ object names to
 | `xa-suspend`, `xa-join`, `xa-recovery` | Suspend/resume, end/join and recovery after original-connection closure; touch only this run's XID, never another coordinator's branches |
 | `session` | schema/catalog, variables, client info and pool isolation after session changes |
 | `warnings` | Nonzero protocol warnings, details or explicit mode rejection, and snapshot clearing |
-| `cancel-context` | Owned table/transaction lock, another connection's lock wait until context timeout; unchanged original value and usable replacement connection |
+| `cancel-context` | Two transactions contend for one row. The waiter must reach the client deadline, the pool must remain usable and the original value must survive. Test sessions set a 5-second transaction timeout to bound backend lock retention. Autocommit writes have uncertain outcomes after disconnect |
 | `cancel-query` | Separate helper cancels a lock-waiting command; explicit code across the complete error chain, reusable original session, one-shot token and no persisted side effects. Expected cancellation mixed with other failures must fail |
 | `change-user` | Configured second identity, identity switch, old-statement invalidation and standard-pool restoration of original identity |
 | `local-import` | Both modes: refuse import before SQL/upload inside a transaction, verify earlier DML still rolls back, then import in autocommit and compare every value/count. No local data file |

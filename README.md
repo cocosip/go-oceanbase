@@ -4,7 +4,7 @@ A Go `database/sql` driver for OceanBase in MySQL and Oracle compatibility modes
 
 **Protocol model:** OceanBase's MySQL and Oracle compatibility modes are tenant-level SQL/type/PL compatibility modes over OceanBase's own wire protocol (a MySQL-compatible base plus OceanBase extensions such as commands 161/162, type codes 160/163/210/211, OB20, checksums and full-link trace). Oracle mode does not use Oracle Net/OCI/TNS protocol. In this repository, "Oracle" means OceanBase's Oracle compatibility mode; "Oracle native" means OceanBase's Oracle-mode native wire type/extension, not Oracle protocol. TNS/DESCRIPTION support is address-descriptor parsing only.
 
-**Status: release candidate.** Direct-target acceptance is complete for OceanBase 4.4.2.2 in both compatibility modes. On 2026-12-15 a TLS-enabled direct 4.4.2.2 endpoint reached **114 pass / 0 fail / 3 skip / 27 not applicable** with the 72-scenario acceptance tool over TLS, and both-mode `ChangeUser` passed with second identities. Compression, OBProxy/multi-node, plugin/KDC, mTLS/certificate rotation and Linux-client combinations require deployments the current endpoint cannot provide and are recorded as unverified boundaries, not client gaps. See the [release-readiness assessment](docs/go-driver-completeness.md#release-readiness-assessment) and the [compatibility matrix](docs/go-driver-compatibility-matrix.md).
+**Status: release candidate.** OceanBase 4.4.2.2 was tested in both compatibility modes over verified direct TLS and through a single ODP 4.4.1.0 listener. For this ODP version, use `ob20=off` for local file import and large client-prepared SQL. See the [deployment guidance](docs/go-driver-usage.md#odp-4410) and [compatibility matrix](docs/go-driver-compatibility-matrix.md).
 
 The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. See [docs/changelog.md](docs/changelog.md) for release history. Licensed under [MIT](LICENSE).
 
@@ -106,8 +106,8 @@ These are deployment boundaries, not missing Go features. The driver reports the
 | Combination | Why it is unverified | Driver behavior |
 | --- | --- | --- |
 | TLS / mTLS | TLS is enabled on `172.16.2.101:2881` and verified live with CA + hostname/IP SAN in both modes (admin and business accounts; wrong server name rejected). mTLS and certificate rotation remain unverified because no client certificate was issued. The endpoint also still accepts plaintext | Plaintext unless `TLSConfig` is set; configure trusted CAs and `ServerName`; certificate and mTLS logic also covered by local peer tests |
-| Compression | The direct endpoint does not advertise `CLIENT_COMPRESS` | `compression=required` fails negotiation with an explicit unsupported-capability error |
-| OBProxy, multi-node, OCP | Only a direct single-endpoint 2881 is available (2883 is not a usable protocol endpoint) | Direct-target behavior verified; proxy and topology paths unverified |
+| Compression | Neither endpoint advertises `CLIENT_COMPRESS` | `compression=required` fails explicitly. Backend zlib is independent of client framing |
+| OBProxy, multi-node, OCP | Single-node ODP on 2883 was tested in both modes. It does not offer client TLS | Multi-node failover, discovery and OCP remain unverified |
 | Plugin / KDC | No vendor plugin runtime or KDC is deployed | No per-plugin support is claimed |
 | B21 Oracle-mode ProxyUser reauthentication | 4.4.2.2 does not apply the proxy target on `COM_CHANGE_USER` | The driver rejects the proxy target on this version instead of reporting a false success |
 | Linux client transports | The local client host is Windows without WSL or Docker | Core driver builds without cgo; Unix socket/shared memory/VC/GSSAPI paths unverified |

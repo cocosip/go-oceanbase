@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"os"
@@ -152,9 +153,20 @@ func runContextCancel(ctx context.Context, s *scenario) (err error) {
 	if err != nil {
 		return err
 	}
+	// A client deadline cannot undo an autocommit write already forwarded
+	// by a proxy. Keep the waiter uncommitted even if it acquires the lock
+	// before the backend notices the disconnect.
+	waiter, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
 	waitCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 	defer cancel()
-	_, outcome := s.db.ExecContext(waitCtx, "UPDATE "+table+" SET V=2 WHERE ID=1")
+	_, outcome := waiter.ExecContext(waitCtx, "UPDATE "+table+" SET V=2 WHERE ID=1")
+	rollbackErr := waiter.Rollback()
+	if rollbackErr != nil && !errors.Is(rollbackErr, driver.ErrBadConn) && !errors.Is(rollbackErr, sql.ErrTxDone) {
+		return errors.Join(outcome, rollbackErr)
+	}
 	if err = expect(errors.Is(outcome, context.DeadlineExceeded), "lock wait did not end with the caller deadline"); err != nil {
 		return err
 	}

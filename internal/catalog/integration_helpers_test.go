@@ -109,13 +109,15 @@ func integrationTestMetadataProfile(t *testing.T, p integrationtest.Profile) {
 	integrationCheckResultColumnOrigins(t, pinned, schema, parent)
 	for _, kind := range []oceanbase.MetadataKind{oceanbase.MetadataSchemas, oceanbase.MetadataIndexes, oceanbase.MetadataTablePrivileges, oceanbase.MetadataColumnPrivileges, oceanbase.MetadataRoutines, oceanbase.MetadataRoutineParameters, oceanbase.MetadataServerInfo} {
 		f := oceanbase.MetadataFilter{Kind: kind}
-		rows, err := oceanbase.Metadata(ctx, pinned, f)
+		// The intervening comparison helpers have independent deadlines. Give
+		// each dictionary probe its own budget too, independent of fixture age.
+		rows, err := oceanbase.Metadata(integrationtest.TestContext(t), pinned, f)
 		if kind == oceanbase.MetadataRoutineParameters && errors.Is(err, oceanbase.ErrUnsupported) {
 			t.Log("parameter dictionary explicitly unavailable for this OceanBase version")
 			continue
 		}
 		if err != nil {
-			integrationtest.FailOperation(t, "metadata dictionary availability", err)
+			integrationtest.FailOperation(t, fmt.Sprintf("metadata dictionary kind=%d", kind), err)
 		}
 		if err = rows.Close(); err != nil {
 			integrationtest.FailOperation(t, "close metadata dictionary", err)
@@ -123,7 +125,7 @@ func integrationTestMetadataProfile(t *testing.T, p integrationtest.Profile) {
 	}
 	if p.Mode == oceanbase.CompatibilityModeOracle {
 		for _, kind := range []oceanbase.MetadataKind{oceanbase.MetadataSynonyms, oceanbase.MetadataTypes, oceanbase.MetadataTypeAttributes, oceanbase.MetadataCollectionElements} {
-			rows, err := oceanbase.Metadata(ctx, pinned, oceanbase.MetadataFilter{Kind: kind})
+			rows, err := oceanbase.Metadata(integrationtest.TestContext(t), pinned, oceanbase.MetadataFilter{Kind: kind})
 			if err != nil {
 				integrationtest.FailOperation(t, "Oracle metadata availability", err)
 			}

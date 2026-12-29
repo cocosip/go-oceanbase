@@ -4,7 +4,51 @@
 
 This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-12-15). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
 
-## Current baseline (2026-12-15, TLS-enabled direct target)
+## Current baseline (2026-12-29, direct TLS and single-node ODP)
+
+Go 1.27.5 on Windows/amd64, OceanBase 4.4.2.2, ODP 4.4.1.0. A single
+`cmd/obtest` run covered all 72 scenarios per target in 2m51s. Direct
+connections verified the CA and IP SAN. The plaintext ODP targets used
+`ob20=off`. The tenant administrators ran the fixtures with business accounts
+as second identities. Business accounts alone lacked privileges for several
+cases including MySQL batch rewrite and Oracle views and synonyms.
+
+| Target | Pass | Fail | Skip | Not applicable |
+| --- | ---: | ---: | ---: | ---: |
+| MySQL direct TLS | 55 | 0 | 2 | 15 |
+| Oracle direct TLS | 59 | 0 | 1 | 12 |
+| MySQL ODP classic | 55 | 0 | 2 | 15 |
+| Oracle ODP classic | 59 | 0 | 1 | 12 |
+| **Total** | **228** | **0** | **6** | **54** |
+
+MySQL XA SUSPEND and JOIN returned 1398 and Oracle NCLOB returned 902 on
+each route. Several earlier runs overlapping other tests saw 10-second
+timeouts and intermittent server and transport errors. The final run used
+`connectTimeout=30s` and a 60-second scenario timeout. Driver defaults remain
+unchanged. This run establishes functional coverage only.
+
+The separate required-OB20 ODP run covered 71 scenarios per mode with 112
+passes, zero failures, three skips and 27 inapplicable results. Local import
+was excluded after both modes rejected it under OB20. A large Oracle
+client-prepared script also failed in a separate integration test under OB20.
+Both paths passed with classic framing. Required checksum, proxy checksum and
+full-link trace connection probes passed in both modes. Required classic
+compression was rejected on both ports. See [ODP guidance](go-driver-usage.md#odp-4410).
+
+The four-profile integration run used plaintext and classic proxy defaults.
+All packages except `internal/diagnostic` passed together. Its full-link
+trace test combined required tracing with disabled OB20. After explicitly
+requiring OB20, the package passed separately. Both required-OB20 proxy
+`TestLongParameters` profiles passed the 2,250,000-byte hash comparison,
+text check, rollback and commit with smaller upload pieces.
+
+During the original proxy cancellation test, a timed-out autocommit update
+could persist. The revised scenario uses a transaction for the waiter. A
+5-second session transaction timeout limits lock lifetime in the test, but
+expired transactions may remain visible in server monitoring. The test
+does not establish that an autocommit write was rolled back on disconnect.
+
+## Previous baseline (2026-12-15, TLS-enabled direct target)
 
 Target: single-node OceanBase 4.4.2.2 at `172.16.2.101:2881` (Enterprise trial), tenants `obmysql` and `oboracle`, SQL TLS enabled (TLS 1.3 negotiated, server minimum TLS 1.2) and plaintext still accepted; no OBProxy/OCP/multi-node. Go 1.27.4, Windows/amd64. Tool: `cmd/obtest` with 72 scenarios and programmatic `tls` target objects (`ca_file`, `server_name=172.16.2.101`), plus `change_user_dsn_env` second identities (`appuser@obmysql`, `APPUSER@oboracle`).
 

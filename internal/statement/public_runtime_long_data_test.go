@@ -69,6 +69,44 @@ func TestLongDataCancelAfterPiece(t *testing.T) {
 	}
 }
 
+func TestLongDataOB20ClusterRoute(t *testing.T) {
+	for _, mode := range []config.CompatibilityMode{config.CompatibilityModeMySQL, config.CompatibilityModeOracle} {
+		t.Run(fmt.Sprint(mode), func(t *testing.T) {
+			client, server := net.Pipe()
+			defer func() { _ = client.Close() }()
+			cfg := outputTestConfig()
+			cfg.Limits.MaxMessageBytes, cfg.Limits.MaxLOBBytes = 65536, 65536
+			packets := wire.NewPacketIO(client, cfg.Limits.MaxMessageBytes)
+			// The proxy rejects large piece commands even when the total LOB fits.
+			peer := wire.NewPacketIO(server, 7680)
+			for _, p := range []*wire.PacketIO{packets, peer} {
+				if err := p.EnableOB20(wire.OB20Options{Checksum: true}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, op := statementOperation(t, cfg, &session.Negotiated{
+				Raw: client, Conn: client, Packets: packets, Mode: mode, User: "app@tenant#cluster",
+				Capabilities: wire.ClientProtocol41, OBVersion: "4.4.2.2",
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+			defer cancel()
+			data := bytes.Repeat([]byte{0, 127, 255}, 5000)
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				defer func() { _ = server.Close() }()
+				serveLongContent(ctx, t, peer, mode, 86, 0, false, data)
+			}()
+			input := &oceanbase.LongData{Reader: bytes.NewReader(data), Length: int64(len(data))}
+			err := statement.UploadLongData(ctx, op, 86, []any{streamSource(input)})
+			<-done
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestLongDataIncremental(t *testing.T) {
 	firstSent := make(chan struct{})
 	data := bytes.Repeat([]byte{1}, 65539)

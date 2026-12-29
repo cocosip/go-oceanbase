@@ -55,7 +55,7 @@ func caseDefinitions() []caseDefinition {
 		{name: "xa-recovery", description: "XA recover on a fresh physical connection", run: func(ctx context.Context, s *scenario) error { return runXA(ctx, s, "recovery") }},
 		{name: "session", description: "schema/catalog, variables, client info and pool isolation", run: runSession},
 		{name: "warnings", description: "protocol warning count, details and clear", run: runWarnings},
-		{name: "cancel-context", description: "cancel a lock wait and verify a fresh connection", run: runContextCancel},
+		{name: "cancel-context", description: "cancel a transactional lock wait and verify a fresh connection", configure: cancelContextConfig, run: runContextCancel},
 		{name: "cancel-query", description: "one-shot server cancellation of an automatically held row lock", run: runCancelQuery},
 		{name: "change-user", description: "change identity and verify original pool isolation; requires second DSN", run: runChangeUser},
 		{name: "local-import", description: "auto-seeded LOCAL INFILE import, rollback and commit", run: runLocalImport},
@@ -107,6 +107,11 @@ func nativeLOBConfig(cfg *oceanbase.Config) {
 
 func rewriteConfig(cfg *oceanbase.Config) {
 	cfg.AllowMultiStatements = true
+}
+
+func cancelContextConfig(cfg *oceanbase.Config) {
+	// A proxy may retain the backend transaction after client disconnect.
+	cfg.Session.InitSQL = append(cfg.Session.InitSQL, "SET ob_trx_timeout=5000000")
 }
 
 func optimizedConfig(cfg *oceanbase.Config) {

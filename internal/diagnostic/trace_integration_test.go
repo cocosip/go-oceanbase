@@ -26,6 +26,8 @@ func TestFullLinkTrace(t *testing.T) {
 			cfg.Logger = nil
 			cfg.Protocol.FullLinkTrace = oceanbase.FeatureOff
 			if strings.HasPrefix(p.Name, "proxy-") {
+				// This probe explicitly requires OB20 even on a classic base profile.
+				cfg.Protocol.OB20 = oceanbase.FeatureRequired
 				cfg.Protocol.FullLinkTrace = oceanbase.FeatureRequired
 			}
 			var mu sync.Mutex

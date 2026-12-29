@@ -4,6 +4,27 @@ Notable changes to `github.com/cocosip/go-oceanbase`. Releases are git tags on
 the module root, so a consumer pins one with `go get
 github.com/cocosip/go-oceanbase@<version>`.
 
+## v0.5.1 — Unreleased
+
+### Fixed
+
+- Bound streamed parameter commands on explicit `user@tenant#cluster` routes
+  with negotiated OB20. ODP 4.4.1.0 closed MySQL sessions or returned
+  mismatched Oracle replies with large pieces. The smaller pieces reduce the
+  maximum payload under the existing 1,024-piece limit. See [ODP usage](go-driver-usage.md#odp-4410).
+- Give metadata dictionary probes independent deadlines. Exercise proxy
+  tracing with OB20 explicitly required. Bound the lifetime of interrupted
+  test transactions and check cancellation inside a transaction.
+
+### Verification boundaries
+
+- [Live validation](live-validation.md) covers direct TLS and single-node
+  ODP in both modes. Use `ob20=off` on this proxy for local import and large
+  client-prepared scripts. An autocommit write can persist after client timeout.
+- Client-side classic compression, mTLS and rotation, multi-node failover,
+  OCP, vendor plugins/KDC and Linux native transports remain unverified.
+  The existing XA, NCLOB and proxy reauthentication restrictions still apply.
+
 ## v0.5.0 — 2026-12-22
 
 ### Changed

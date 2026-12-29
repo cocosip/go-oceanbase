@@ -69,6 +69,11 @@ func integrationTestTransactionInterruption(t *testing.T, p integrationtest.Prof
 		integrationtest.FailOperation(t, "pin interrupted transaction", err)
 	}
 	defer func() { _ = session.Close() }()
+	// A proxy can retain the backend transaction after the client disconnects.
+	// Bound the waiter's lock lifetime independently of the client deadline.
+	if _, err = session.ExecContext(ctx, "SET ob_trx_timeout=5000000"); err != nil {
+		integrationtest.FailOperation(t, "bound interrupted transaction lifetime", err)
+	}
 	tx, err := session.BeginTx(ctx, nil)
 	if err != nil {
 		integrationtest.FailOperation(t, "begin interrupted transaction", err)
