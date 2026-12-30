@@ -54,7 +54,11 @@ func caseDefinitions() []caseDefinition {
 		{name: "xa-join", description: "XA end/join and commit", run: func(ctx context.Context, s *scenario) error { return runXA(ctx, s, "join") }},
 		{name: "xa-recovery", description: "XA recover on a fresh physical connection", run: func(ctx context.Context, s *scenario) error { return runXA(ctx, s, "recovery") }},
 		{name: "session", description: "schema/catalog, variables, client info and pool isolation", run: runSession},
+		{name: "collation", description: "MySQL session collation restoration, literal comparison and Unicode parameters", mysqlOnly: true, run: runCollation},
+		{name: "create-database", description: "CreateDatabaseIfMissing creates, selects, reruns InitSQL and reuses a temporary database", mysqlOnly: true, run: runCreateDatabase},
 		{name: "warnings", description: "protocol warning count, details and clear", run: runWarnings},
+		{name: "read-timeout", description: "ReadTimeout bounds a blocked read, evicts the session and lets the pool replace it", run: runReadTimeout},
+		{name: "skip-version-probe", description: "SkipVersionProbe keeps read-only transactions working and disables version-gated features", configure: skipVersionProbeConfig, run: runSkipVersionProbe},
 		{name: "cancel-context", description: "cancel a transactional lock wait and verify a fresh connection", configure: cancelContextConfig, run: runContextCancel},
 		{name: "cancel-query", description: "one-shot server cancellation of an automatically held row lock", run: runCancelQuery},
 		{name: "change-user", description: "change identity and verify original pool isolation; requires second DSN", run: runChangeUser},
@@ -121,6 +125,9 @@ func optimizedConfig(cfg *oceanbase.Config) {
 
 func fullResetConfig(cfg *oceanbase.Config)    { cfg.ResetMode = oceanbase.ResetFull }
 func multiResultsConfig(cfg *oceanbase.Config) { cfg.AllowMultiStatements = true }
+func skipVersionProbeConfig(cfg *oceanbase.Config) {
+	cfg.Session.SkipVersionProbe = true
+}
 
 func duplicateKey(err error, mode oceanbase.CompatibilityMode) bool {
 	code := uint32(1062)

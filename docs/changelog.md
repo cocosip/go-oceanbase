@@ -6,6 +6,15 @@ github.com/cocosip/go-oceanbase@<version>`.
 
 ## v0.5.1 — Unreleased
 
+### Added
+
+- **Acceptance scenarios.** `cmd/obtest` adds `collation`, `create-database`, `read-timeout` and `skip-version-probe` (76 scenarios total), with offline regression helpers for timeout classification, collation expectations, fixture names and the skip-version-probe workflow.
+- **Live validation.** A 2026-12-30 run of the current source passed all 76 scenarios on four targets (direct TLS and ODP, both modes): 240 pass / 0 fail / 6 skip / 58 not applicable. Previously compiled-only `TestCreateDatabaseSessions`, `TestReadTimeoutSessions`, `TestSessionCollation` and `TestVersionProbeSessions` passed live, and a Go `ob20=required` session through ODP negotiated `OceanBase 2.0` with the configured `zlib:6` backend.
+
+### Changed
+
+- Documented that ODP administration sessions (`root@proxysys`) are outside the driver's tenant-SQL scope: driver initialization rejects them and `obclient` on the ODP host remains the supported management path.
+
 ### Fixed
 
 - Bound streamed parameter commands on explicit `user@tenant#cluster` routes

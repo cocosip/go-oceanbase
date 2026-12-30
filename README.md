@@ -106,6 +106,7 @@ These are deployment boundaries, not missing Go features. The driver reports the
 | Combination | Why it is unverified | Driver behavior |
 | --- | --- | --- |
 | TLS / mTLS | TLS is enabled on `172.16.2.101:2881` and verified live with CA + hostname/IP SAN in both modes (admin and business accounts; wrong server name rejected). mTLS and certificate rotation remain unverified because no client certificate was issued. The endpoint also still accepts plaintext | Plaintext unless `TLSConfig` is set; configure trusted CAs and `ServerName`; certificate and mTLS logic also covered by local peer tests |
+| ODP administration (`root@proxysys`) | ODP management sessions are not OceanBase tenant sessions: initialization's `ob_version()` probe returns 1235, and with `skipVersionProbe=true` the transaction-state check rejects the proxysys OK status | Use `obclient` on the ODP host for `SHOW PROXYCONFIG` / `SHOW PROXYSESSION`; the driver targets tenant SQL sessions and does not claim ODP administration support |
 | Compression | Neither endpoint advertises `CLIENT_COMPRESS` | `compression=required` fails explicitly. Backend zlib is independent of client framing |
 | OBProxy, multi-node, OCP | Single-node ODP on 2883 was tested in both modes. It does not offer client TLS | Multi-node failover, discovery and OCP remain unverified |
 | Plugin / KDC | No vendor plugin runtime or KDC is deployed | No per-plugin support is claimed |
@@ -155,7 +156,7 @@ Performance pass/fail thresholds are intentionally not defined. Live database th
 
 - [Comprehensive example](examples/usage/main.go): queries, transactions, prepared statements, batch execution, procedures, multiple results, LOBs, complex types and cursors.
 - [XA example](examples/xa/main.go): start, end and roll back a branch on a pinned session.
-- [Standalone acceptance tool](docs/go-driver-test-tool.md): 72 configured scenarios with fixture creation, cleanup and JSON reporting. Build with `go build -o bin/obtest ./cmd/obtest` (use `bin/obtest.exe` on Windows).
+- [Standalone acceptance tool](docs/go-driver-test-tool.md): 76 configured scenarios with fixture creation, cleanup and JSON reporting. Build with `go build -o bin/obtest ./cmd/obtest` (use `bin/obtest.exe` on Windows).
 
 The examples and acceptance suite require an explicitly configured test database. The comprehensive example creates, modifies and drops temporary tables, procedures and types. Read the usage guide before running it. Compilation and offline tests do not establish live database compatibility.
 

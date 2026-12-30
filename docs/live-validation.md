@@ -4,7 +4,53 @@
 
 This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-12-15). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
 
-## Current baseline (2026-12-29, direct TLS and single-node ODP)
+## Current baseline (2026-12-30, 76 scenarios, direct TLS and single-node ODP)
+
+Go 1.27.5 on Windows/amd64, OceanBase 4.4.2.2, ODP 4.4.1.0. A single
+`cmd/obtest` run covered all 76 scenarios per target. Direct connections
+verified the CA and IP SAN; the plaintext ODP targets used `ob20=off`. Tenant
+administrators ran the fixtures with business accounts as second identities.
+
+| Target | Pass | Fail | Skip | Not applicable |
+| --- | ---: | ---: | ---: | ---: |
+| MySQL direct TLS | 59 | 0 | 2 | 15 |
+| Oracle direct TLS | 61 | 0 | 1 | 14 |
+| MySQL ODP classic | 59 | 0 | 2 | 15 |
+| Oracle ODP classic | 61 | 0 | 1 | 14 |
+| **Total** | **240** | **0** | **6** | **58** |
+
+The four scenarios added on 2026-12-30 (`collation`, `create-database`,
+`read-timeout`, `skip-version-probe`) passed on their applicable targets
+(12 pass / 0 fail / 4 not applicable per four-target run). The six skips
+remain the known server rejections: MySQL XA SUSPEND/JOIN 1398 (2 routes × 2)
+and Oracle NCLOB 902 (2 routes).
+
+Focused live checks with current source on 2026-12-30:
+
+- `TestCreateDatabaseSessions`: MySQL direct TLS and ODP profiles passed
+  creation/selection/InitSQL/replacement/cleanup; Oracle verified configuration
+  rejection.
+- `TestReadTimeoutSessions`: all four profiles passed using the default
+  held-row-lock fixture (one-second read budget, timeout, eviction, replacement).
+- `TestSessionCollation`: MySQL direct TLS and ODP passed `utf8mb4_bin` and
+  `utf8mb4_general_ci` baseline restoration/comparison/Unicode round trips;
+  Oracle verified configuration rejection.
+- `TestVersionProbeSessions`: direct and ODP profiles passed in both modes;
+  direct profiles also passed over TLS. Oracle sensitive cursors rejected with
+  `ErrUnsupported` when the version was unknown.
+- ODP protocol probe: a Go session using `ob20=required` through 2883 executed
+  `SELECT 1`; on the ODP host `SHOW PROXYSESSION` showed that tenant session
+  `server_protocol=OceanBase 2.0`, and `SHOW PROXYCONFIG` reported
+  `server_protocol=OceanBase 2.0`, `compression_algorithm=zlib:6`,
+  `enable_ob_protocol_v2_with_client=True`.
+- ODP administration boundary: the driver cannot use `root@proxysys`: default
+  initialization's `SELECT ob_version()` returns server error 1235, and with
+  `skipVersionProbe=true` the required autocommit OK-status check rejects the
+  proxysys session. Host `obclient` executed `SHOW PROXYCONFIG` /
+  `SHOW PROXYSESSION` successfully; ODP administration remains outside the
+  driver's tenant-SQL scope.
+
+## 2026-12-29 baseline (72 scenarios, direct TLS and single-node ODP)
 
 Go 1.27.5 on Windows/amd64, OceanBase 4.4.2.2, ODP 4.4.1.0. A single
 `cmd/obtest` run covered all 72 scenarios per target in 2m51s. Direct
@@ -105,6 +151,7 @@ The config lists targets by `dsn_env` (and optionally `change_user_dsn_env`); ne
 
 | Date | Target / tool | Result | Unique conclusion |
 | --- | --- | --- | --- |
+| 2026-12-30 | 76 scenarios, 4 targets (direct TLS + ODP), current source | **240/0/6/58**; focused integration tests + ODP protocol probe | New collation/create-database/read-timeout/skip-version-probe scenarios pass; previously compiled-only tests pass live; ODP OB2.0 negotiation confirmed; proxysys admin boundary documented |
 | 2026-12-15 | TLS-enabled direct 4.4.2.2 at 172.16.2.101:2881, `obtest` + integration | **114/0/3/27** over TLS; full TLS and plaintext integration suites | Base TLS verification, whole acceptance suite over TLS, TLS fixture env vars and obtest `tls` target object; mTLS/rotation and compression remain open |
 | 2026-10-19 | MySQL 4.4.2.2, `obtest` + integration | initial 30/6/1/7; retest 33/0/4/7 | First MySQL target; six failures reproduced and fixed |
 | 2026-10-19 | Oracle 4.4.2.2, `obtest` + integration | 15/21/3/5 → 35/1/4/5 | Ten shared-driver defects fixed |

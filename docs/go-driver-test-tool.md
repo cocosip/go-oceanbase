@@ -14,7 +14,7 @@ All scenarios run by default. Mode-inapplicable cases are recorded separately. M
 
 ## Running the tool
 
-Use a dedicated test database only. The account needs table creation, read/write and deletion privileges for owned objects. Full coverage also requires procedures, functions, Oracle types, dictionary access and XA privileges. The tool creates no accounts and grants no privileges. The database/schema must exist; createDatabaseIfMissing=true is forbidden.
+Use a dedicated test database only. The account needs table creation, read/write and deletion privileges for owned objects. Full coverage also requires procedures, functions, Oracle types, dictionary access, XA privileges, and (for the MySQL-only `create-database` scenario) CREATE/DROP DATABASE privileges. The tool creates no accounts and grants no privileges. The configured database/schema must exist and `createDatabaseIfMissing=true` remains forbidden in target configuration; the `create-database` scenario itself creates and drops one uniquely named temporary database.
 
 Build at the repository root, then copy the executable to the test machine; the executable needs no Go toolchain:
 
@@ -24,7 +24,7 @@ $env:OB_DSN = 'oceanbase://test%40tenant:password@127.0.0.1:2881/test?compatibil
 ./bin/obtest.exe -config docs/obtest.example.json -report obtest-run-001.json
 ```
 
-Alternatively, set OB_DSN and run `go run ./cmd/obtest -report obtest-run-001.json` without a configuration file. Linux/macOS builds can use `go build -o bin/obtest ./cmd/obtest`. This stage verified Windows builds/offline entry points only, not other platforms or database execution.
+Alternatively, set OB_DSN and run `go run ./cmd/obtest -report obtest-run-001.json` without a configuration file. Linux/macOS builds can use `go build -o bin/obtest ./cmd/obtest`. Local Windows builds and offline entry points are verified; live acceptance is recorded in the [live validation record](live-validation.md).
 
 DSNs use the driver's existing URL format; encode username characters such as @. Mode comes from the authenticated physical connection: the tool distinguishes modes through the public catalog API, then pins mode constraints for that target's scenarios. An explicit compatibilityMode=mysql/oracle adds a constraint and fails on mismatch. See [usage](go-driver-usage.md) and the [architecture design](go-driver-architecture-design.md) for TLS, protocol, authentication and routing settings.
 
@@ -44,7 +44,7 @@ The [minimal example](obtest.example.json) needs only OB_DSN. Configuration is l
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `targets` | Required in files | One or more targets, executed sequentially without concurrent target-object modification |
-| `cases` | All 72 | Optional scenario-name array; unknown or duplicate names fail instead of silently reducing coverage |
+| `cases` | All 76 | Optional scenario-name array; unknown or duplicate names fail instead of silently reducing coverage |
 | `timeout` | `2m` | Independent timeout per scenario and target probe; maximum 1h |
 | `cleanup_timeout` | `30s` | Independent timeout per cleanup action; maximum 1h; outside the execution budget |
 | `require_all` | `false` | Treat missing-fixture skips as failures; mode-inapplicable cases remain separate |
@@ -81,7 +81,7 @@ To cover both modes and OBProxy in one run, configure each available endpoint se
 
 Every listed target is required; missing DSNs fail before any connection. Remove unavailable endpoints rather than treating them as covered. Additional targets can represent compression, OB20, transports or authentication using corresponding DSNs; TLS targets additionally use the `tls` object. The tool does not provision domains, certificates or platform services.
 
-On the tested ODP 4.4.1.0 listener, use `ob20=off` for the full 72 cases. Run `ob20=required` separately and report local import as a deployment restriction. See [ODP guidance](go-driver-usage.md#odp-4410).
+On the tested ODP 4.4.1.0 listener, use `ob20=off` for the full 76 cases. Run `ob20=required` separately and report local import as a deployment restriction. See [ODP guidance](go-driver-usage.md#odp-4410).
 
 TLS is configured through the `tls` object, not through DSN options:
 
@@ -98,13 +98,13 @@ TLS is configured through the `tls` object, not through DSN options:
 }
 ```
 
-The same target shape runs all 72 scenarios over TLS. `-check` validates the certificate files and keys as part of connection configuration without connecting. Compression, OB20, checksums and other protocol switches remain DSN options; proxy/multi-node targets still need their real endpoint DSNs.
+The same target shape runs all 76 scenarios over TLS. `-check` validates the certificate files and keys as part of connection configuration without connecting. Compression, OB20, checksums and other protocol switches remain DSN options; proxy/multi-node targets still need their real endpoint DSNs.
 
 Oracle mode on OceanBase 4.4.2.2 matches the account name case-sensitively during `COM_CHANGE_USER`, although the initial login accepts other case. Configure `change_user_dsn_env` with the stored uppercase account name (for example `APPUSER@oboracle`, not `appuser@oboracle`); lowercase was rejected with `600 / OBE-00600 ... -4043 Access denied for user`. The driver sends the configured identity unchanged by design.
 
 ## Scenarios and generated data
 
-Each scenario uses an independent pool and random uppercase OBT_ object names to avoid Oracle unquoted-identifier case differences. Confirmed creations are registered; tables, procedures, functions and types are dropped in reverse dependency order. Timeout/Ctrl+C still attempts cleanup and reports failures. Forced termination, power loss and remote unavailability cannot guarantee cleanup.
+Each scenario uses an independent pool and random uppercase OBT_ object names to avoid Oracle unquoted-identifier case differences. Confirmed creations are registered; tables, procedures, functions, types and scenario-owned databases are dropped in reverse dependency order. Timeout/Ctrl+C still attempts cleanup and reports failures. Forced termination, power loss and remote unavailability cannot guarantee cleanup.
 
 | Scenario | Generated fixtures and assertions |
 | --- | --- |
@@ -166,6 +166,10 @@ Each scenario uses an independent pool and random uppercase OBT_ object names to
 | `xa-one-phase`, `xa-two-phase`, `xa-rollback` | Owned table/unique XID, branch state, prepare/recover, commit/rollback and persisted visibility |
 | `xa-suspend`, `xa-join`, `xa-recovery` | Suspend/resume, end/join and recovery after original-connection closure; touch only this run's XID, never another coordinator's branches |
 | `session` | schema/catalog, variables, client info and pool isolation after session changes |
+| `collation` | MySQL-only: explicit `utf8mb4_bin` and `utf8mb4_general_ci` session collations must survive an overriding InitSQL and ChangeUser, control `'a'='A'` comparison (`0`/`1`), and round-trip a Unicode parameter through a pinned session |
+| `read-timeout` | Both modes: `ReadTimeout=1s` against a held row lock must produce an independent network timeout (not a context deadline or `ErrBadConn`), evict the waiting session, leave the pool with no idle session, replace it with a healthy physical connection, and keep the locked row unchanged |
+| `skip-version-probe` | Both modes: `SkipVersionProbe` keeps a read-only transaction query working; when the server version is unknown, Oracle sensitive cursors return `ErrUnsupported` instead of enabling a version-gated feature |
+| `create-database` | MySQL-only: a unique temporary database is created and selected through `CreateDatabaseIfMissing`, `InitSQL` runs only after the new database is selected, a replacement physical connection reuses it with data intact, and cleanup drops it. Requires CREATE/DROP DATABASE privilege; target configuration still forbids `createDatabaseIfMissing` |
 | `warnings` | Nonzero protocol warnings, details or explicit mode rejection, and snapshot clearing |
 | `cancel-context` | Two transactions contend for one row. The waiter must reach the client deadline, the pool must remain usable and the original value must survive. Test sessions set a 5-second transaction timeout to bound backend lock retention. Autocommit writes have uncertain outcomes after disconnect |
 | `cancel-query` | Separate helper cancels a lock-waiting command; explicit code across the complete error chain, reusable original session, one-shot token and no persisted side effects. Expected cancellation mixed with other failures must fail |
@@ -227,6 +231,8 @@ Scalar scenarios explicitly use `Session.CompatibleMysqlVersion=8` to retain MyS
 
 The generated-key scenario executes `ALTER TABLE ... AUTO_INCREMENT=9223372036854775808` on its own table, requiring corresponding DDL privileges and target-version support for the unsigned BIGINT auto-increment range. It does not change global or tenant auto-increment settings. Standard `LastInsertId` returns int64, so out-of-range values are checked for overflow errors and stored range only; the Execute summary supplies exact full-ID comparison. 31 public-driver/in-memory-protocol workflows check assertions, boundaries and cleanup after failure; they do not prove real version-specific allocation behavior.
 
-The current minimum Go version is 1.27. Full-package builds, unit tests, vet and integration compilation passed on Windows amd64 with Go 1.27.0. All 72 scenarios have live evidence from the 2026-11-04 plaintext direct runs and again from the 2026-12-15 TLS-enabled direct run (114 pass / 0 fail / 3 skip / 27 not applicable each, MySQL 55/0/2/15 and Oracle 59/0/1/12); CI only adds the database-free `-list` check. `TestScenarioDocumentation` fails the unit suite when the registry and the scenario table above disagree in either direction.
+The current minimum Go version is 1.27. The 76-scenario registry includes the 2026-12-30 additions `collation`, `create-database`, `read-timeout` and `skip-version-probe`. Current source passed all 76 scenarios on four targets (direct TLS and ODP, both modes) on 2026-12-30: 240 pass / 0 fail / 6 skip / 58 not applicable, with MySQL 59/0/2/15 and Oracle 61/0/1/14 per target. The six skips are known server rejections: MySQL XA SUSPEND/JOIN 1398 and Oracle NCLOB 902. Earlier 72-scenario records retain their historical scope; CI adds the database-free `-list` check. `TestScenarioDocumentation` fails the unit suite when the registry and the scenario table above disagree in either direction.
+
+The new connection scenarios also have offline regressions: `TestReadTimeoutOutcomeClassification` accepts only an independent timeout and rejects nil, non-timeout, bad-connection, context-deadline and canceled-context outcomes; `TestCollationEqualityAndFixtures` pins the binary/general-ci literal comparisons and rejects unknown fixtures; `TestDatabaseFixtureName` pins lowercase, bounded, unique fixture names; `TestSkipVersionProbeFixture` drives the both-mode read-only transaction workflow through public fixtures, including Oracle sensitive-cursor `ErrUnsupported` when the version is unknown.
 
 The new temporal scenarios have offline workflow coverage only. TestParsedTemporalTypes skipped all 24 target cases because no DSNs were configured for this change; compilation, offline checks and unit tests must not increase the database acceptance count. Earlier live results retain their historical scope.

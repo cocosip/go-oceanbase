@@ -232,7 +232,7 @@ After Session.Variables/InitSQL, the same setting restores the baseline. ChangeU
 
 Java ignores this option in Oracle compatibility mode; Go rejects explicit configuration. With CompatibilityModeOracle set, NewConnector returns `ConfigError{Field:"Session.Collation"}`; with CompatibilityModeAuto identified as Oracle after authentication, it returns ErrUnsupported before initialization SQL. This field does not replace Oracle NLS settings.
 
-Local coverage includes configuration/DSN, UTF-8/GBK/utf8mb3 aliases, initialization restoration, ChangeUser, Full reset replacement, ordinary/compressed/OB20 streams, server errors, and Oracle rejection. `ExampleSessionOptions_collation` runs offline. Four-target TestSessionCollation integration source is wired into manual CI: MySQL checks session state, comparisons, prepared Unicode, and baseline reconstruction; Oracle checks configuration rejection. This phase compiles it only and makes no real-effect or version-compatibility commitment.
+Local coverage includes configuration/DSN, UTF-8/GBK/utf8mb3 aliases, initialization restoration, ChangeUser, Full reset replacement, ordinary/compressed/OB20 streams, server errors, and Oracle rejection. `ExampleSessionOptions_collation` runs offline. Four-target `TestSessionCollation` checks MySQL session state, comparisons, prepared Unicode, and baseline reconstruction, while Oracle checks configuration rejection. On 2026-12-30 it passed live on the direct TLS and ODP targets, and the acceptance tool now includes the `collation` scenario.
 
 ### 6.3 D32 Implemented Proxy User Login
 
@@ -260,7 +260,7 @@ Creation and selection share ConnectTimeout/routing attempt budgets and preserve
 
 New physical pool connections and Full reset replacements execute IF NOT EXISTS again; ordinary reuse does not. ChangeUser clears this option in derived configuration and reauthenticates using its database parameter without creating databases. CancelQuery auxiliary connections also clear it and cancel immediately after normal database selection, avoiding creation side effects. These local changes do not alter the original Connector configuration; no packages or global state are added.
 
-Pinned Java evidence: CLIENT_CONNECT_WITH_DB conditions in AbstractConnectProtocol (L337–L342) and additionalData create/USE ordering (L1378–L1386). Local TestCreateDatabase* covers handshake, three framing modes, UTF-8/GBK, quoting, initialization order, mode rejection, server failure/total budget, and ChangeUser/cancellation isolation. TestCreateDatabaseSessions provides MySQL direct/proxy creation, existing-database, InitSQL, and physical-replacement cases requiring dedicated CREATE/DROP DATABASE fixtures. Oracle checks configuration rejection only; this phase performs no live connections.
+Pinned Java evidence: CLIENT_CONNECT_WITH_DB conditions in AbstractConnectProtocol (L337–L342) and additionalData create/USE ordering (L1378–L1386). Local `TestCreateDatabase*` covers handshake, three framing modes, UTF-8/GBK, quoting, initialization order, mode rejection, server failure/total budget, and ChangeUser/cancellation isolation. `TestCreateDatabaseSessions` provides MySQL direct/proxy creation, existing-database, InitSQL, and physical-replacement cases requiring dedicated CREATE/DROP DATABASE fixtures; Oracle checks configuration rejection only. On 2026-12-30 it passed live on the direct TLS and ODP targets for the MySQL profiles, and the acceptance tool now includes the `create-database` scenario.
 
 ### 6.5 D32 Java Configuration Migration Boundary
 
@@ -829,7 +829,7 @@ This is not a whole-query/logical-message deadline: ongoing bytes may repeatedly
 
 Read timeout retains network errors for errors.As net.Error/Timeout rather than pretending context.DeadlineExceeded before context expiry. Earlier context expiry/cancellation retains its original error. Failure discards sessions without pool reuse or replay-triggering ErrBadConn for written operations. Post-write outcomes are unknown; batches retain known/unknown states. Initial handshake transport failures retain bounded address switching; initialization failures do not switch. Both retain one total establishment budget.
 
-Pinned Java evidence: DefaultOptions SOCKET_TIMEOUT (L117–L127) and AbstractConnectProtocol.createSocket setSoTimeout (L255–L257). TestReadTimeout* / TestDSNReadTimeout and offline external Example cover both modes/three streams, handshake/initialization/TLS, Rows, batches, per-read resets, context precedence, and concurrent refresh. Four-target TestReadTimeoutSessions requires read-only slow-SQL fixtures and is compiled only. Live server execution, proxy buffering, and queries continuing after disconnect remain unvalidated.
+Pinned Java evidence: DefaultOptions SOCKET_TIMEOUT (L117–L127) and AbstractConnectProtocol.createSocket setSoTimeout (L255–L257). `TestReadTimeout*` / `TestDSNReadTimeout` and offline external Example cover both modes/three streams, handshake/initialization/TLS, Rows, batches, per-read resets, context precedence, and concurrent refresh. On 2026-12-30 the four-profile `TestReadTimeoutSessions` passed live using the default held-row-lock fixture, and the acceptance tool now includes the `read-timeout` scenario. Queries continuing after disconnect remain a server-side non-guarantee.
 
 ## 13. Batching, Procedures, OUT, and RETURNING
 
