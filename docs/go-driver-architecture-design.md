@@ -22,7 +22,7 @@ Reference baseline:
 - Java source (protocol/error-shape evidence only, not an API or option target): [oceanbase/obconnector-j](https://github.com/oceanbase/obconnector-j), version `2.4.14`, commit `6adc311ba5db8b2f19f98f3e6e4734667fdfdda1`.
 - Standard library source reference: Go `1.27.2`. The `database/sql` and `database/sql/driver` interface contracts have been reviewed; the selected interfaces already exist in Go 1.27. Compilation and testing must use a genuine Go 1.27 toolchain.
 - Historical Go API lists have also been checked: `RowsNextResultSet` dates from Go 1.8, `sql.Out` / `NamedValueChecker` from Go 1.9, and `slog` / `context.AfterFunc` from Go 1.21. None of these core mechanisms requires Go 1.27.
-- The API names, package layout, default policies, and resource limits below are proposals in this design, not published compatibility commitments.
+- The API names, package layout, default policies and resource limits below describe the implemented design; current public behavior and compatibility commitments are stated in the [usage guide](go-driver-usage.md) and [compatibility matrix](go-driver-compatibility-matrix.md).
 
 “Complete functionality” means adapting observable capabilities: ordinary execution, both preparation strategies, named binding, procedures/functions, OUT/INOUT, RETURNING, batching, cursors and updatable results, large objects, complex types, metadata, local and XA transactions, address discovery, failover, secure authentication, OB20, tracing, and diagnostics. Java OSGi, JMX, legacy JDBC class names, and Java object serialization should map to corresponding Go mechanisms rather than become APIs that Go users must learn.
 
@@ -124,7 +124,7 @@ db, err := sql.Open("oceanbase", "oceanbase://app:secret@127.0.0.1:2881/demo?com
 For logging, TLS, or external credentials, prefer programmatic configuration:
 
 ```go
-// oceanbase is imported using the project's final module path; the symbols below are design APIs.
+// oceanbase uses the module path; the symbols below are the public API.
 logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 
 connector, err := oceanbase.NewConnector(oceanbase.Config{
@@ -1685,7 +1685,7 @@ Local verification covers fixtures/nil loggers/handler-callback reentry/sampling
 
 ## 19. Java-to-Go Complete Feature Coverage Matrix
 
-This table is a delivery checklist. Work may proceed in phases, but later implementation order does not remove capabilities from scope.
+This table maps the original Java feature inventory to the implemented Go design. Java is protocol/behavior evidence only; this is not a Go API or option-parity commitment.
 
 | Java module | Go implementation approach | Completion evidence |
 | --- | --- | --- |
@@ -1709,7 +1709,7 @@ This table is a delivery checklist. Work may proceed in phases, but later implem
 | JDBC scroll/updatable/legacy APIs | Cursor/parameterized DML, capabilities without copied JDBC names | Real support/semantics/concurrent-change tests |
 | OSGi/JMX/Java serialization/compatibility classes | Go modules/interfaces, DB.Stats/diagnostics; caller-explicit serialization | Observable Go capabilities without Java runtime dependencies |
 
-Maintain a separate per-option mapping identifying Go configuration, standard alternatives, platform adaptation, or Java-API-only compatibility. Missing same-named configuration must not be mistaken for feature coverage. This high-level matrix alone cannot establish completed implementation.
+Java option-name compatibility is out of scope; Go configuration is defined by the `config` package and documented in the [usage guide](go-driver-usage.md), not derived from Java option names. This high-level matrix alone cannot establish completed implementation.
 
 ## 20. Verification Matrix and Implementation Dependencies
 
@@ -1795,7 +1795,7 @@ Detailed Java references:
 - [J16: Plain-password SSL requirements/handshake gates][J16]
 - [J17: Explicit Oracle RETURNING PrepareExecute requirement][J17]
 
-Go contracts, pinned to Go 1.27.2 source while restricting design to APIs already in Go 1.27. The `E` prefix marks evidence tags; it does not collide with the `G01`–`G14` client-gap IDs in the [completeness matrix](go-driver-completeness.md).
+Go contracts, pinned to Go 1.27.2 source while restricting design to APIs already in Go 1.27. The `E` prefix marks evidence tags; it does not collide with the G-prefixed client-gap IDs in the [completeness matrix](go-driver-completeness.md).
 
 - [E01: ErrBadConn duplicate-execution constraints][E01]
 - [E02: database/sql ErrBadConn retries][E02]

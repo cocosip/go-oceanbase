@@ -4,16 +4,18 @@ Notable changes to `github.com/cocosip/go-oceanbase`. Releases are git tags on
 the module root, so a consumer pins one with `go get
 github.com/cocosip/go-oceanbase@<version>`.
 
-## v0.5.1 — Unreleased
+## v0.5.1 — 2026-12-31
 
 ### Added
 
-- **Acceptance scenarios.** `cmd/obtest` adds `collation`, `create-database`, `read-timeout` and `skip-version-probe` (76 scenarios total), with offline regression helpers for timeout classification, collation expectations, fixture names and the skip-version-probe workflow.
+- **Acceptance scenarios.** `cmd/obtest` adds `collation`, `create-database`, `read-timeout` and `skip-version-probe` (76 scenarios total), with offline regression helpers for timeout classification, collation expectations, fixture names, the skip-version-probe workflow and configuration-spec coverage for TLS cloning, transport addresses and session identifiers.
 - **Live validation.** A 2026-12-30 run of the current source passed all 76 scenarios on four targets (direct TLS and ODP, both modes): 240 pass / 0 fail / 6 skip / 58 not applicable. Previously compiled-only `TestCreateDatabaseSessions`, `TestReadTimeoutSessions`, `TestSessionCollation` and `TestVersionProbeSessions` passed live, and a Go `ob20=required` session through ODP negotiated `OceanBase 2.0` with the configured `zlib:6` backend.
 
 ### Changed
 
 - Documented that ODP administration sessions (`root@proxysys`) are outside the driver's tenant-SQL scope: driver initialization rejects them and `obclient` on the ODP host remains the supported management path.
+- Clarified in the README and driver documents that OceanBase's MySQL and Oracle compatibility modes use OceanBase's own wire protocol; "Oracle" refers to Oracle compatibility mode, not Oracle Net/OCI/TNS protocol.
+- Moved the changelog to `docs/changelog.md` (lowercase name) and kept the README link current.
 
 ### Fixed
 
@@ -24,6 +26,24 @@ github.com/cocosip/go-oceanbase@<version>`.
 - Give metadata dictionary probes independent deadlines. Exercise proxy
   tracing with OB20 explicitly required. Bound the lifetime of interrupted
   test transactions and check cancellation inside a transaction.
+
+### Build
+
+- Unified the CI/CD workflow: CGO-disabled unit tests on Linux amd64/arm64,
+  Windows and macOS, a dedicated Linux `-race` job, a five-target CGO-free
+  cross-build matrix, a coverage floor and PR protocol-peer benchmarks, while
+  keeping native GSSAPI/OBProxy fixture checks. Tag releases are gated on Linux
+  test/lint/race/build and escape `@` mentions in generated notes.
+
+### Documentation
+
+- Aligned README, architecture, usage, capability, completeness,
+  compatibility-matrix, acceptance-tool and live-validation documents with the
+  current source, including the 76-scenario registry and the 2026-12-30
+  direct-TLS/ODP baseline.
+- Removed development-stage wording from the acceptance tool guide and the
+  completeness matrix, retaining only current verification state and
+  boundaries.
 
 ### Verification boundaries
 

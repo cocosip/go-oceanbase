@@ -4,7 +4,7 @@
 
 This is the single authoritative record of live-database evidence for the Go driver. It merges the formerly separate dated reports (2026-10-19 through 2026-12-15). Connection settings are never stored here: DSNs, accounts and passwords are supplied only through process environment variables. Every result is finite, targeted evidence for the stated target/version; nothing here claims acceptance of unexercised deployments.
 
-## Current baseline (2026-12-30, 76 scenarios, direct TLS and single-node ODP)
+## Current v0.5.1 baseline (2026-12-30, 76 scenarios, direct TLS and single-node ODP)
 
 Go 1.27.5 on Windows/amd64, OceanBase 4.4.2.2, ODP 4.4.1.0. A single
 `cmd/obtest` run covered all 76 scenarios per target. Direct connections

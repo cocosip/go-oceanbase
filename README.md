@@ -6,7 +6,7 @@ A Go `database/sql` driver for OceanBase in MySQL and Oracle compatibility modes
 
 **Status: release candidate.** OceanBase 4.4.2.2 was tested in both compatibility modes over verified direct TLS and through a single ODP 4.4.1.0 listener. For this ODP version, use `ob20=off` for local file import and large client-prepared SQL. See the [deployment guidance](docs/go-driver-usage.md#odp-4410) and [compatibility matrix](docs/go-driver-compatibility-matrix.md).
 
-The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, official Connector/J 2.4.14 source alignment, and deployment validation boundaries. See [docs/changelog.md](docs/changelog.md) for release history. Licensed under [MIT](LICENSE).
+The [live validation record](docs/live-validation.md) records passing direct MySQL/Oracle 4.4.2.2 scenarios, TLS verification, protocol/failure-shape corroboration from Connector/J 2.4.14, and deployment validation boundaries. See [docs/changelog.md](docs/changelog.md) for release history. Licensed under [MIT](LICENSE).
 
 ## Requirements
 

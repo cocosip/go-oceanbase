@@ -1,6 +1,6 @@
 # Go Driver Feature Gaps and Limitation Matrix
 
-Updated 2026-12-30. The [live validation record](live-validation.md) covers OceanBase 4.4.2.2 direct TLS and single-node ODP 4.4.1.0, including the 76-scenario acceptance baseline (`collation`, `create-database`, `read-timeout`, `skip-version-probe` additions), focused integration tests and the ODP OB2.0 protocol probe. The [capability matrix](go-driver-capabilities.md) distinguishes driver behavior, target rejection, missing privileges and deployment prerequisites.
+Updated 2026-12-31 for the v0.5.1 release. The [live validation record](live-validation.md) covers OceanBase 4.4.2.2 direct TLS and single-node ODP 4.4.1.0, including the 76-scenario acceptance baseline (`collation`, `create-database`, `read-timeout`, `skip-version-probe` additions), focused integration tests and the ODP OB2.0 protocol probe. The [capability matrix](go-driver-capabilities.md) distinguishes driver behavior, target rejection, missing privileges and deployment prerequisites.
 
 **Scope**: This matrix describes only capabilities missing from the **Go driver itself**; it does not include Java/JDBC compatibility (JDBC class hierarchy, Java option-name mapping, JDBC escapes, JDBC class APIs). **The basis for capability definitions** is solely OceanBase official documentation and live database behavior, Go standard library contracts, and this project's source code; JDBC and other language clients serve only as corroborating evidence for failure shapes and cannot be used as a basis for capabilities or protocols.
 
@@ -171,21 +171,6 @@ This round connected to OceanBase 4.4.2.2 in both modes and revalidated the expl
 The previous summary of "15 feature gaps" is withdrawn: most of the former G10–G14 were validation/investigation of generic paths, G05/G06/G07 are split by operation shape, and server/privilege/environment items are also separated. Going forward, the G table is scoped by explicit subset, the C table is selected by need, and the V table is supplemented with validation; S/B/A/ENV/U/X do not translate directly into implementation TODOs.
 
 This report preserves unavailable and rejected shapes; it does not declare the complete matrix passed.
-## 2026-11-04 Scope Reload and Subsequent Progress
-
-**Scope reload**: The Java Connector/J class hierarchy, option-name mapping, JDBC escapes, and JDBC class APIs are no longer in this driver's capability or validation scope. `go-driver-options-mapping.md` (Java option matrix) and `obconnector-j-architecture-outline.md` (Java architecture analysis) were deleted, along with the experimental `RewriteJDBCEscapes` API and the `jdbc-escapes` scenario. Capability matrix Q24 is marked not applicable; this matrix no longer lists Java compatibility as a missing item.
-
-**Inventory of actionable items after the reload** (classified by "whether a usable database/new environment is required"):
-
-| Category | Items | Current status | Actionable offline? |
-| --- | --- | --- | --- |
-| Missing client implementation G | G01/G03/G04/G05a/G07a/G07b | Implemented and validated live against the designated target | No |
-| Open client implementation (blocked by server wire evidence) | U02/U03 (PL/SQL RECORD/ANYDATA native binding) | Client code is absent; the current target rejects the attempted shape with 600/0A000, and no successful wire shape has been established | No (needs target/newer server) |
-| Missing client implementation G | D28/D30/D31/D32 | Depend on the platform (Shared Memory/VC, Linux) and full validation | No (needs ENV05 or Linux runtime) |
-| Client scope C | C02/C08/C09/C10/C11 | Known boundaries and optional extensions, not defects | C10 is a protocol/standard-library boundary; neither the server nor the reference SDK has corresponding regular-column streaming capability |
-| Server/target S/B/A | S01–S03, B01–B22, A01–A02 | Server rejections/privileges/recorded shapes | No (needs target revalidation) |
-| Environment ENV | ENV01–ENV05 | TLS/mTLS, proxy/multi-node, compression, plugin/KDC, platform transports | No (needs the corresponding deployment) |
-| Pending validation V | Remaining combinations in V01–V17 | Need live/platform evidence | No (needs target) |
 
 ## Release Readiness Assessment
 
@@ -193,7 +178,7 @@ This report preserves unavailable and rejected shapes; it does not declare the c
 
 | Category | Rows | Meaning | Release conclusion |
 | --- | --- | --- | --- |
-| G Implemented and live-validated | 6 | Subsets added this round that pass live on the designated target | All pass; ready to release |
+| G Implemented and live-validated | 6 | Go-side subsets with direct live evidence on the designated target | All pass; included in the release |
 | B Server rejections on the designated target | 22 | Rejected by the server on 4.4.2.2 for the exact mode/shape; not a Go gap | Does not block release; the driver reports explicit errors and the documentation states the boundary |
 | ENV Environment unavailable | 5 | Requires deployments such as mTLS/compression/multi-node/plugins/Linux client; ENV01 basic TLS was live-validated on 2026-12-15 | Does not block code release; unverified parts must not be claimed as validated |
 | U Insufficient evidence/unconfirmed | 8 | No successful wire evidence or cross-version shape unconfirmed; cannot be proven with the current target | Keep open; do not substitute other-language implementations as evidence |
@@ -223,3 +208,5 @@ This report preserves unavailable and rejected shapes; it does not declare the c
 - Code release conditions are met: on 2026-12-15 the current code passed full `go test ./... -count=1`, `go vet ./...`, `golangci-lint run ./...`, `golangci-lint run --build-tags=integration ./...` and `go test -race ./... -count=1` (Go 1.27.4, Windows/amd64, CGO enabled); on the TLS direct target `obtest` gave 114/0/3/27, and the full integration suite passed both with TLS and in a separate plaintext run (plaintext injection fixtures such as receipt-loss are skipped in the TLS round and run in the plaintext round). On 2026-12-22 the Go 1.27.0 toolchain passed `go mod tidy -diff`, `go mod verify`, `go build ./...`, full `go test ./... -count=1`, `go vet ./...`, integration-tag compilation, GSSAPI/OBProxy tagged tests, ordinary and integration-tag `golangci-lint` (0 issues), `actionlint`, and `obtest -list` (72 scenarios).
 
 **Release scope (2026-12-30).** Direct TLS and single-node ODP have separate acceptance profiles. On 2026-12-30 current source passed `go build ./...`, `go test ./...`, `go vet ./...`, integration-tag compilation, ordinary and integration-tag `golangci-lint` (0 issues), and the 76-scenario acceptance run at 240 pass / 0 fail / 6 skip / 58 not applicable. Use classic ODP framing for local import and large client-prepared SQL on 4.4.1.0. Client cancellation leaves the outcome of autocommit writes uncertain. ODP `root@proxysys` administration remains outside this driver's scope. See [live results and limitations](live-validation.md) for focused evidence and known server rejections.
+
+**Release preparation (2026-12-31).** On Go 1.27.5 (Windows/amd64), the release candidate source passed `go mod verify`, `go mod tidy -diff`, `go build ./...`, `go test ./... -count=1`, `go test -race ./... -count=1`, `go vet ./...`, integration-tag compilation, ordinary and integration-tag `golangci-lint` (0 issues), and `obtest -list` (76 scenarios). No live database was contacted during release preparation; the 2026-12-30 acceptance baseline remains the live evidence.
